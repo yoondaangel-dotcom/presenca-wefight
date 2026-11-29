@@ -53,13 +53,13 @@ li small{color:var(--mute)}
 </main>
 <script>
 // ====== CONFIGURE AQUI (Supabase → Project Settings → API) ======
-var SUPABASE_URL = "https://SEU-PROJETO.supabase.co";
-var SUPABASE_ANON_KEY = "SUA_ANON_PUBLIC_KEY";
+var SUPABASE_URL = "https://bbqoervaufvlekwuveqh.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_8aPZJhRI4mpPOft24CDZng_5AqqhwBu";
 // ================================================================
 (function(){
   var $ = function(id){return document.getElementById(id)};
   var members=[], checks={}, loadSeq=0;
-  var H={apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY,"Content-Type":"application/json"};
+  var H={apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"};
   function api(path,opts){
     return fetch(SUPABASE_URL+"/rest/v1/"+path,Object.assign({headers:H},opts||{})).then(function(r){
       if(!r.ok)return r.text().then(function(t){throw new Error(r.status+" "+t.slice(0,120))});

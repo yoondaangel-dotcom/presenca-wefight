@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14080d">
+<title>Esquadrão GDA ❤️</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* ===== PERSONALIZE: cores ===== */
+:root{--bg:#fff5f7;--surface:#fff;--ink:#241016;--mute:#7d5b66;--line:#f0d3dc;--accent:#e11d48;--accent2:#ff6fa5;--ok:#1b7f4b;--okbg:#e3f3ea}
+@media (prefers-color-scheme:dark){:root{--bg:#14080d;--surface:#21101a;--ink:#fdeef2;--mute:#c79aa9;--line:#3a1b29;--accent:#ff3b6b;--accent2:#ff8fb8;--ok:#4cc38a;--okbg:#14261d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
+body::before{content:"";position:fixed;left:0;right:0;bottom:0;height:35vh;pointer-events:none;background:radial-gradient(ellipse at 50% 120%,rgba(255,59,107,.25),transparent 65%);animation:flick 3s ease-in-out infinite}
+@keyframes flick{0%,100%{opacity:.6}50%{opacity:1}}
+body::after{content:"7";position:fixed;right:-2vw;bottom:-6vw;font:700 38vw/1 "Barlow Condensed",Impact,sans-serif;color:var(--accent);opacity:.05;pointer-events:none}
+main,.card{position:relative;z-index:1}
+main{max-width:720px;margin:0 auto;padding:20px 16px 70px}
+h1{font:700 34px/1 "Barlow Condensed",Impact,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.1 "Barlow Condensed",Impact,sans-serif;margin:22px 0 8px}
+.hl{height:3px;width:120px;border-radius:2px;margin-bottom:12px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent));background-size:200% 100%;animation:shift 4s linear infinite}
+@keyframes shift{to{background-position:-200% 0}}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+input{width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 11px;font:inherit;margin:4px 0 10px}
+label{font-size:13px;color:var(--mute)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 13px;transition:transform .12s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.card{max-width:380px;margin:8vh auto 0;padding:0 16px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1}.tabs .on{border-color:var(--accent);font-weight:600}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.stat{display:flex;gap:10px}.stat div{flex:1;text-align:center}
+.stat b{display:block;font:700 34px/1 "Barlow Condensed",Impact,sans-serif;color:var(--accent)}.stat span{font-size:12px;color:var(--mute)}
+.status{font-weight:600}.status.open{color:var(--ok)}.status.shut{color:var(--accent)}
+.big{width:100%;padding:16px;font-size:18px}
+.row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:6px}
+.row .pos{font:700 20px "Barlow Condensed",Impact,sans-serif;width:28px;color:var(--accent)}
+.row .nm{flex:1}.row small{color:var(--mute)}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.msg{white-space:pre-wrap;background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:12px;margin:10px 0}
+.avatar{width:96px;height:96px;border-radius:50%;object-fit:cover;background:var(--line);display:block;margin:0 auto 10px}
+#pm{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#pm .box{max-width:320px;width:100%;text-align:center}
+a{color:var(--accent)}
+.hb{position:fixed;z-index:60;pointer-events:none;font-size:22px;animation:up 1.1s ease-out forwards}
+@keyframes up{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-110px) scale(1.4)}}
+.enter{animation:rise .4s both}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="card" id="gate" hidden>
+  <h1>Esquadrão GDA ❤️</h1><div class="hl"></div>
+  <p class="sub">Digite o código do esquadrão para entrar. 💜</p>
+  <input id="code" type="password" autocomplete="off" aria-label="Código">
+  <p class="sub" id="gerr" style="color:var(--accent)"></p>
+  <button class="pri" id="gok">Entrar</button>
+</div>
+<div class="card" id="reg" hidden>
+  <h1>Seu cadastro</h1><div class="hl"></div>
+  <p class="sub">Só o apelido aparece no ranking. O resto fica no seu perfil.</p>
+  <label>Apelido *</label><input id="rn" maxlength="30">
+  <label>Usuário do X (Twitter)</label><input id="rx" placeholder="@usuario" maxlength="40">
+  <label>Usuário no Choeaedol</label><input id="rc" maxlength="40">
+  <label>Foto (opcional)</label><input id="rp" type="file" accept="image/*">
+  <p class="sub" id="rerr" style="color:var(--accent)"></p>
+  <button class="pri" id="rok">Cadastrar</button>
+</div>
+<main id="app" hidden>
+  <h1>Esquadrão GDA ❤️</h1><div class="hl"></div>
+  <p class="sub">41º Golden Disc Awards no Choeaedol · 07/12/2026 a 03/01/2027</p>
+  <div class="tabs"><button id="t1" class="on">Hoje</button><button id="t2">Ranking</button></div>
+  <div id="err"></div>
+  <section id="v1">
+    <div class="box"><div class="status" id="st"></div><p class="sub" style="margin:4px 0 12px">Check-in diário: 08h00 às 11h30 (Brasília).</p>
+      <button class="pri big" id="ci">Fazer check-in ❤️</button></div>
+    <div class="box"><label>Corações depositados hoje</label><input id="hv" type="number" min="0" inputmode="numeric">
+      <button id="hs">Salvar corações</button></div>
+    <h2>Faltam fazer check-in <span id="nm"></span></h2><div id="miss"></div>
+    <button id="cp" style="margin-top:8px">Copiar lista de faltantes</button>
+  </section>
+  <section id="v2" hidden>
+    <div class="box stat"><div><b id="s1">0</b><span>hoje</span></div><div><b id="s2">0</b><span>na semana</span></div><div><b id="s3">0</b><span>total ❤️</span></div></div>
+    <div id="rank"></div>
+  </section>
+  <p class="sub" style="text-align:center;margin-top:30px">GDA ❤️ · borahae 💜</p>
+</main>
+<div id="pm" hidden></div>
+<script>
+// ====== CONFIGURE AQUI ======
+var SUPABASE_URL = "https://bbqoervaufvlekwuveqh.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_8aPZJhRI4mpPOft24CDZng_5AqqhwBu";
+// ============================
+(function(){
+var $=function(i){return document.getElementById(i)};
+var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+var H={apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"};
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+var code=ls("gda_code")||"",me=null,S=null,timer=null,photo="";
+try{me=JSON.parse(ls("gda_me")||"null")}catch(e){}
+var ERR={fora_do_horario:"O check-in só vale das 08h00 às 11h30 (Brasília).",sem_permissao:"Este aparelho não tem permissão para esse cadastro.",apelido_em_uso:"Esse apelido já está em uso.",data_invalida:"Data inválida.",dados_invalidos:"Preencha o apelido (2 a 30 letras)."};
+function rpc(fn,b){return fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:H,body:JSON.stringify(b)}).then(function(r){return r.text().then(function(t){
+  if(!r.ok){var m=(t.match(/codigo_invalido|apelido_em_uso|fora_do_horario|sem_permissao|data_invalida|dados_invalidos/)||[])[0];var e=new Error(ERR[m]||("Erro "+r.status));e.k=m;throw e}
+  return t?JSON.parse(t):null})})}
+function screen(n){$("gate").hidden=n!=="gate";$("reg").hidden=n!=="reg";$("app").hidden=n!=="app"}
+function say(t){var e=$("err");e.textContent="";if(t){var d=document.createElement("div");d.className="msg";d.textContent=t;e.appendChild(d)}}
+function tab(n){$("v1").hidden=n!==1;$("v2").hidden=n!==2;$("t1").className=n===1?"on":"";$("t2").className=n===2?"on":""}
+$("t1").onclick=function(){tab(1)};$("t2").onclick=function(){tab(2)};
+function hearts(el){if(reduce)return;var r=el.getBoundingClientRect(),e=["❤️","💗","💖","💜"];
+  for(var i=0;i<8;i++)(function(i){var s=document.createElement("span");s.className="hb";s.textContent=e[i%4];
+  s.style.left=(r.left+r.width*(.15+.7*Math.random()))+"px";s.style.top=(r.top+r.height/2)+"px";
+  s.style.setProperty("--dx",(Math.random()*80-40)+"px");s.style.animationDelay=(i*70)+"ms";
+  document.body.appendChild(s);setTimeout(function(){s.remove()},1700)})(i)}
+function xlink(u){return String(u||"").trim().replace(/^@+/,"").replace(/[^A-Za-z0-9_]/g,"")}
+function fmt(n){return Number(n).toLocaleString("pt-BR")}
+
+function load(){
+  return rpc("get_state",{p_code:code}).then(function(s){
+    S=s;ls("gda_code",code);
+    var mine=s.members.filter(function(m){return me&&m.id===me.id})[0];
+    if(!mine){me=null;ls("gda_me",null);screen("reg");return}
+    screen("app");say("");render(mine);
+    if(!timer)timer=setInterval(function(){if(!document.hidden)load()},30000);
+  }).catch(function(e){
+    if(e.k==="codigo_invalido"){ls("gda_code",null);code="";screen("gate");$("gerr").textContent="Código incorreto.";return}
+    if($("app").hidden&&$("reg").hidden)screen("gate");say("Não foi possível carregar: "+e.message)});
+}
+function render(mine){
+  var st=$("st");st.textContent=S.open?"✅ Check-in aberto até 11h30":"🔒 Check-in fechado (abre às 08h00)";st.className="status "+(S.open?"open":"shut");
+  $("ci").disabled=!S.open||mine.today;$("ci").textContent=mine.today?"Presença confirmada hoje ❤️":"Fazer check-in ❤️";
+  if(document.activeElement!==$("hv"))$("hv").value=mine.todayHearts||"";
+  var miss=S.members.filter(function(m){return !m.today}).sort(function(a,b){return a.nick.localeCompare(b.nick,"pt-BR")});
+  $("nm").textContent="("+miss.length+")";var ml=$("miss");ml.textContent="";
+  miss.forEach(function(m){var d=document.createElement("div");d.className="sub";d.style.margin="0 0 4px";d.textContent="• "+m.nick;ml.appendChild(d)});
+  if(!miss.length){var o=document.createElement("div");o.className="sub";o.textContent="Todo mundo fez check-in hoje. 💜";ml.appendChild(o)}
+  var diff=Math.floor((Date.parse(S.today)-Date.UTC(2026,11,7))/864e5),wk=Math.floor(diff/7),tot=0,wsum=0,td=0;
+  S.daily.forEach(function(x){var n=Number(x.h);tot+=n;if(Math.floor((Date.parse(x.d)-Date.UTC(2026,11,7))/864e5/7)===wk)wsum+=n;if(x.d===S.today)td=n});
+  $("s1").textContent=fmt(td);$("s2").textContent=fmt(wsum);$("s3").textContent=fmt(tot);
+  var rk=S.members.slice().sort(function(a,b){return b.hearts-a.hearts||b.checkins-a.checkins||a.nick.localeCompare(b.nick,"pt-BR")});
+  var r=$("rank");r.textContent="";
+  rk.forEach(function(m,i){var b=document.createElement("button");b.className="row";
+    var p=document.createElement("span");p.className="pos";p.textContent=i+1;
+    var n=document.createElement("span");n.className="nm";n.textContent=m.nick;
+    if(m.goal){var bar=document.createElement("div");bar.className="bar";var f=document.createElement("i");f.style.width=Math.min(100,m.hearts/m.goal*100)+"%";bar.appendChild(f);n.appendChild(bar)}
+    var s=document.createElement("small");s.textContent="❤️ "+fmt(m.hearts)+(m.goal?" / "+fmt(m.goal):"")+" · "+m.checkins+" check-ins";
+    b.appendChild(p);b.appendChild(n);b.appendChild(s);b.onclick=function(){profile(m)};r.appendChild(b)});
+  if(!rk.length)r.textContent="Ninguém cadastrado ainda.";
+}
+function profile(m){
+  var pm=$("pm");pm.hidden=false;pm.textContent="";var bx=document.createElement("div");bx.className="box";pm.appendChild(bx);
+  bx.textContent="Carregando…";pm.onclick=function(e){if(e.target===pm)pm.hidden=true};
+  rpc("get_profile",{p_code:code,p_id:m.id}).then(function(p){
+    bx.textContent="";var im=document.createElement("img");im.className="avatar";im.alt="";if(p.photo)im.src=p.photo;bx.appendChild(im);
+    var h=document.createElement("h2");h.style.margin="0 0 8px";h.textContent=p.nick;bx.appendChild(h);
+    var x=xlink(p.x);if(x){var a=document.createElement("a");a.href="https://x.com/"+x;a.target="_blank";a.rel="noopener";a.textContent="X: @"+x;a.style.display="block";bx.appendChild(a)}
+    if(p.choe){var c=document.createElement("div");c.textContent="Choeaedol: "+p.choe;bx.appendChild(c)}
+    var s=document.createElement("div");s.className="sub";s.style.marginTop="8px";s.textContent="❤️ "+fmt(m.hearts)+" · "+m.checkins+" check-ins"+(p.goal?" · meta "+fmt(p.goal):"");bx.appendChild(s);
+    var cl=document.createElement("button");cl.textContent="Fechar";cl.onclick=function(){pm.hidden=true};bx.appendChild(cl);
+  }).catch(function(e){bx.textContent="Erro: "+e.message})
+}
+$("ci").onclick=function(){var b=$("ci");hearts(b);
+  rpc("check_in",{p_code:code,p_id:me.id,p_token:me.token}).then(load).catch(function(e){say(e.message);load()})};
+$("hs").onclick=function(){var n=parseInt($("hv").value,10);if(isNaN(n)||n<0){say("Digite um número de corações.");return}
+  rpc("report_hearts",{p_code:code,p_id:me.id,p_token:me.token,p_date:S.today,p_hearts:n}).then(function(){hearts($("hs"));return load()}).catch(function(e){say(e.message)})};
+$("cp").onclick=function(){
+  var l=S.members.filter(function(m){return !m.today}).sort(function(a,b){return a.nick.localeCompare(b.nick,"pt-BR")}).map(function(m){
+    var x=xlink(m.x),c=String(m.choe||"").trim();return m.nick+(c?" | "+c:"")+(x?" - @"+x:"")});
+  var t="MEMBROS DO ESQUADRÃO GDA! APAREÇA PARA O CHECK-IN DIÁRIO OU COLOCAREMOS FOGO EM VOCÊ\nProcura-se:\n\n"+(l.length?l.join("\n"):"ninguém! ❤️💜")+"\n\n#EsquadrãoGDA #OperaçãoWF #OperaçãoGDA";
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$("cp").textContent="Copiado!";setTimeout(function(){$("cp").textContent="Copiar lista de faltantes"},1500)},function(){say(t)})};
+function enter(){var v=$("code").value.trim();if(!v)return;code=v;$("gerr").textContent="Verificando…";load()}
+$("gok").onclick=enter;$("code").onkeydown=function(e){if(e.key==="Enter")enter()};
+$("rp").onchange=function(e){var f=e.target.files[0];photo="";if(!f)return;var im=new Image(),u=URL.createObjectURL(f);
+  im.onload=function(){var c=document.createElement("canvas");c.width=c.height=128;var s=Math.min(im.width,im.height);
+    c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,128,128);photo=c.toDataURL("image/jpeg",.75);URL.revokeObjectURL(u)};
+  im.src=u};
+$("rok").onclick=function(){var n=$("rn").value.trim();if(n.length<2){$("rerr").textContent=ERR.dados_invalidos;return}
+  var tk=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();$("rok").disabled=true;
+  rpc("register",{p_code:code,p_nick:n,p_x:$("rx").value,p_choe:$("rc").value,p_photo:photo||null,p_token:tk}).then(function(id){
+    me={id:id,token:tk};ls("gda_me",JSON.stringify(me));$("rok").disabled=false;$("rerr").textContent="";load()
+  }).catch(function(e){$("rok").disabled=false;$("rerr").textContent=e.message})};
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&code&&!$("app").hidden)load()});
+if(code)load();else screen("gate");
+})();
+</script>
+</body>
+</html>

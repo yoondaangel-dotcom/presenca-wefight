@@ -100,7 +100,8 @@ a{color:var(--accent)}
     <div id="rank"></div>
   </section>
   <section id="v3" hidden></section>
-  <p class="sub" style="text-align:center;margin-top:30px">GDA ❤️ · borahae 💜</p>
+  <p class="sub" id="mycode" style="text-align:center;margin-top:30px"></p>
+  <p class="sub" style="text-align:center">GDA ❤️ · borahae 💜</p>
   <p class="foot" style="margin-top:90px"><a href="#" id="al" aria-label="admin">⚙</a></p>
 </main>
 <main id="adm" hidden>
@@ -159,7 +160,7 @@ $("tc").onchange=()=>{$("tok").disabled=!$("tc").checked};
 $("tok").onclick=()=>{ls("gda_terms","1");if(tnext==="req")screen("reg");else rpc("accept_terms",{p_id:me.id,p_token:me.token}).then(load).catch(e=>say(e.message))};
 
 function render(mine){
-  $("t3").hidden=!mine.mod;
+  $("t3").hidden=!mine.mod;$("mycode").textContent=code?"Seu código de acesso: "+code+" · guarde para entrar em outro aparelho":"";
   const b=$("bn");b.textContent="";if(S.cfg.banner)b.appendChild(h("div",S.cfg.banner,"msg"));
   $("st").className=S.open?"ok":"bad";$("st").textContent=S.open?"✅ Check-in aberto até 11h30":"🔒 Check-in fechado (abre às 08h00)";
   $("sk").textContent="Check-in diário das 08h00 às 11h30 (Brasília). Sua sequência: "+mine.streak+" dia(s).";

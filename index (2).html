@@ -86,7 +86,7 @@ a{color:var(--accent)}
   <div class="tabs"><button id="t1" class="on">Hoje</button><button id="t2">Ranking</button><button id="t3" hidden>Moderar</button></div>
   <div id="err"></div>
   <section id="v1">
-    <div id="bn"></div>
+    <div id="bn"></div><div id="ch"></div>
     <div class="box"><div id="st"></div><p class="sub" id="sk" style="margin:4px 0 12px"></p></div>
     <div class="box"><div class="sub">O print precisa mostrar o seu usuário, a data de hoje (KST) e os corações.</div><label>Voted Hearts (número do comprovante)</label><input id="hv" type="text" inputmode="numeric" placeholder="ex.: 110">
       <label>Print do Choeaedol</label><input id="hp" type="file" accept="image/*">
@@ -142,6 +142,7 @@ const shrink=(f,max,q,sq)=>new Promise(res=>{const im=new Image(),u=URL.createOb
   else{const k=Math.min(1,max/im.width);c.width=im.width*k;c.height=im.height*k;x.drawImage(im,0,0,c.width,c.height)}
   URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.src=u});
 
+const CHEERS=["Primeiro dia de votação! Cada coração conta, e juntas a gente vai longe. 💜", "Sete vozes, um só ARMY. Hoje o nosso voto também é um abraço neles. 💜", "Pequenos gestos todos os dias viram uma montanha de corações. Obrigada por estar aqui!", "Se o dia estiver corrido, um minutinho já basta: faça o check-in e mande o seu apoio. 💜", "Quem vota todo dia mostra que o carinho é de verdade. Orgulho de vocês, ARMYs!", "Jin, RM, SUGA, j-hope, Jimin, V e Jungkook sabem que não estão sozinhos. Nem a gente. 💜", "Mais um dia, mais corações. A meta é do grupo inteiro, e você faz parte dela!", "Constância ganha de pressa. Vote todos os dias, sem falhar. 💜", "Vote com calma, deposite seus corações diários com amor!", "Ninguém precisa fazer tudo sozinha. Cada uma entrega o seu pedacinho e o ranking do grupo sobe.", "Borahae, ARMYs! Seguimos juntas. 💜", "O apoio de hoje é o sorriso de amanhã. Vamos que vamos!", "Lembrou do check-in? Ótimo. Esqueceu? Ainda dá tempo até 11h30!", "ARMY, love yourself: beba água, respire fundo e vote com satisfação. 💜", "Metade do caminho é feita de dias comuns, e você está fazendo todos eles direito.", "Cada check-in é uma prova de que a gente é um time de verdade.", "Se a sua meta parecer longe, lembre que ninguém chega lá num dia só. Um check-in de cada vez. 💜", "Hoje o ARMY não esquece de ninguém. Marque presença e convoque amigos!", "Obrigada por reservar um tempinho do seu dia para algo que importa pra tantas pessoas.", "Cuide de você primeiro. O voto vem fácil quando o coração está tranquilo. 💜", "O roxo está mais forte quando a gente vota junto. Vamos mostrar quanto!", "Quem já fez o check-in hoje merece um parabéns. Quem ainda não fez, espero que faça logo, com muito amor rs!", "A reta final se aproxima. Continue do seu jeito, no seu ritmo. 💜", "Cada coração depositado é uma mensagem: “estamos aqui por vocês”.", "Orgulho de como você mantém o comprometimento. Isso é amor de ARMY em ação!", "Falta pouco! Mais um pouquinho de paciência e a gente fecha esse ciclo de cabeça erguida. 💜", "Último fôlego: faça o check-in, envie o seu comprovante e comemore cada dia que conseguiu.", "Fim de ciclo, começo de saudade boa. Obrigada por cada voto, esquadrão. Borahae! 💜"],THANKS=["Check-in feito! Obrigada por votar hoje. Borahae! 💜", "Recebemos seu comprovante! O BTS agradece cada coração. 💜", "Mais um dia cumprido. Você é parte importante dessa meta! 💜", "Feito! Agora é só aguardar a aprovação. Bom dia pra você! 💜", "Obrigada por não deixar o BTS na mão. Contamos sempre com você!", "Comprovante enviado com sucesso. Orgulho de ser ARMY ao seu lado! 💜", "Presença confirmada! O roxo do esquadrão ficou mais forte hoje. 💜", "Valeu por mais um dia de dedicação. Vamos juntas até o fim! 💜", "Sua presença, faz diferença. Obrigada por contribuir mais um dia! 💜"];
 const fetchState=()=>rpc("get_state",{}).then(s=>{S=s;ls("gda_code",code);return s});
 function load(){
   return fetchState().then(s=>{
@@ -161,6 +162,7 @@ $("tok").onclick=()=>{ls("gda_terms","1");if(tnext==="req")screen("reg");else rp
 
 function render(mine){
   $("t3").hidden=!mine.mod;$("mycode").textContent=code?"Seu código de acesso: "+code+" · guarde para entrar em outro aparelho":"";
+  const ch=$("ch");ch.textContent="";{const di=Math.max(0,Math.floor((Date.parse(S.kst)-Date.UTC(2026,11,8))/864e5));ch.appendChild(h("div","💜 "+CHEERS[di%CHEERS.length],"box"))}
   const b=$("bn");b.textContent="";if(S.cfg.banner)b.appendChild(h("div",S.cfg.banner,"msg"));
   $("st").className=(S.open||mine.today)?"ok":"bad";$("st").textContent=mine.today?"✅ Check-in de hoje confirmado":S.open?"✅ Check-in aberto até 11h30":"🔒 Check-in fechado (abre às 08h00)";
   $("sk").textContent="O check-in é confirmado ao enviar o comprovante, das 08h00 às 11h30 (Brasília). Sua sequência: "+mine.streak+" dia(s).";
@@ -207,7 +209,7 @@ function renderMod(box,au){
 $("hp").onchange=async e=>{proof="";const f=e.target.files[0];if(f)proof=await shrink(f,900,.6,false)};
 $("hs").onclick=()=>{const n=parseInt($("hv").value.replace(/\D/g,""),10);if(isNaN(n)||n<0){say("Digite o número de corações.");return}
   if(!proof){say("Anexe o print do Choeaedol.");return}
-  rpc("submit_proof",{p_id:me.id,p_token:me.token,p_date:S.kst,p_hearts:n,p_image:proof}).then(()=>{burst($("hs"));proof="";$("hp").value="";return load()}).catch(e=>say(e.message))};
+  rpc("submit_proof",{p_id:me.id,p_token:me.token,p_date:S.kst,p_hearts:n,p_image:proof}).then(()=>{burst($("hs"));proof="";$("hp").value="";return load().then(()=>say(THANKS[Math.floor(Math.random()*THANKS.length)]))}).catch(e=>say(e.message))};
 $("cp").onclick=()=>{
   const l=S.members.filter(m=>!m.today&&m.status!=="archived").sort((a,b)=>a.nick.localeCompare(b.nick,"pt-BR")).map(m=>{const x=xl(m.x),c=String(m.choe||"").trim();return m.nick+(c?" | "+c:"")+(x?" - @"+x:"")});
   const t=(S.cfg.copy_head||"")+"\nProcura-se:\n\n"+(l.length?l.join("\n"):"ninguém! ❤️💜")+"\n\n"+(S.cfg.copy_tags||"");

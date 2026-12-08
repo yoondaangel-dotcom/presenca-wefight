@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1}.tabs .on{border-color:var(--accent);font-weight:600}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 .stat{display:flex;gap:10px}.stat div{flex:1;text-align:center}
-.stat b{display:block;font:700 34px/1 "Barlow Condensed",Impact,sans-serif;color:var(--accent)}.stat span{font-size:12px;color:var(--mute)}
+#sw div{cursor:pointer;border-radius:10px;padding:8px 0;border:1px solid transparent}#sw div.on{background:rgba(225,29,72,.10);border-color:var(--accent)}.stat b{display:block;font:700 34px/1 "Barlow Condensed",Impact,sans-serif;color:var(--accent)}.stat span{font-size:12px;color:var(--mute)}
 .ok{color:var(--ok);font-weight:600}.bad{color:var(--accent);font-weight:600}
 .big{width:100%;padding:16px;font-size:18px}
 .row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:6px}
@@ -83,7 +83,7 @@ a{color:var(--accent)}
 <main id="app" hidden>
   <h1>Esquadrão GDA ❤️</h1><div class="hl"></div>
   <p class="sub">41º Golden Disc Awards no Choeaedol · 07/12/2026 a 03/01/2027</p>
-  <div class="tabs"><button id="t1" class="on">Hoje</button><button id="t2">Ranking</button><button id="t3" hidden>Moderar</button></div>
+  <div class="tabs"><button id="t1" class="on">Início</button><button id="t2">Ranking</button><button id="t3" hidden>Moderar</button></div>
   <div id="err"></div>
   <section id="v1">
     <div id="bn"></div><div id="ch"></div>
@@ -94,8 +94,8 @@ a{color:var(--accent)}
     <h2>Mural do dia 💔</h2><div id="miss" class="box"></div>
   </section>
   <section id="v2" hidden>
-    <div class="box stat"><div><b id="s1">0</b><span>hoje</span></div><div><b id="s2">0</b><span>na semana</span></div><div><b id="s3">0</b><span>total ❤️</span></div></div>
-    <div id="rank"></div>
+    <div class="box stat" id="sw"><div id="d1" role="button" tabindex="0"><b id="s1">0</b><span>hoje</span></div><div id="d2" role="button" tabindex="0"><b id="s2">0</b><span>na semana</span></div><div id="d3" role="button" tabindex="0"><b id="s3">0</b><span>total ❤️</span></div></div>
+    <p class="sub" id="rkh"></p><div id="rank"></div>
   </section>
   <section id="v3" hidden></section>
   <p class="sub" id="mycode" style="text-align:center;margin-top:30px"></p>
@@ -177,10 +177,30 @@ function render(mine){
   const D0=Date.UTC(2026,11,8),wk=Math.floor((Date.parse(S.kst)-D0)/864e5/7);let tot=0,ws=0,td=0;
   S.daily.forEach(x=>{const n=Number(x.h);tot+=n;if(Math.floor((Date.parse(x.d)-D0)/864e5/7)===wk)ws+=n;if(x.d===S.kst)td=n});
   $("s1").textContent=fmt(td);$("s2").textContent=fmt(ws);$("s3").textContent=fmt(tot);
-  const rk=[...S.members].sort((a,b)=>(a.status==="archived")-(b.status==="archived")||b.hearts-a.hearts||b.checkins-a.checkins||a.nick.localeCompare(b.nick,"pt-BR")),r=$("rank");r.textContent="";
-  rk.forEach((m,i)=>{const bt=h("button",null,"row"),n=h("span",m.nick,"nm");
-    if(m.goal){const bar=h("div",null,"bar"),f=h("i");f.style.width=Math.min(100,m.hearts/m.goal*100)+"%";bar.appendChild(f);n.appendChild(bar)}
-    bt.append(h("span",i+1,"pos"),n,h("small","❤️ "+fmt(m.hearts)+(m.goal?" / "+fmt(m.goal):"")+" · "+m.checkins+" check-ins · "+m.streak+" seguidos"+(m.status==="archived"?" · inativo(a)":"")));
+  renderRank();fetchWeek().then(renderRank);
+}
+const WD0=Date.UTC(2026,11,8),iso=ms=>new Date(ms).toISOString().slice(0,10),br=d=>d.split("-").reverse().slice(0,2).join("/");
+const curWeek=()=>{const i=Math.min(3,Math.max(0,Math.floor((Date.parse(S.kst)-WD0)/864e5/7)));return{n:i+1,from:iso(WD0+i*7*864e5),to:iso(Math.min(WD0+(i*7+6)*864e5,WD0+26*864e5))}};
+let WK=null;
+const fetchWeek=()=>{const w=curWeek();return rpc("period_report",{p_from:w.from,p_to:w.to}).then(r=>{WK={n:w.n,m:Object.fromEntries(r.members.map(x=>[x.id,x]))}}).catch(()=>{WK=null})};
+const weekOf=id=>{const w=curWeek();return WK&&WK.n===w.n?WK.m[id]||{hearts:0,checkins:0}:null};
+let RKV="d1";
+const RKT={d1:"Ranking de hoje. Zera todo dia.",d2:"Ranking da semana. Zera a cada 7 dias.",d3:"Ranking total. Nunca zera."};
+["d1","d2","d3"].forEach(k=>{const e=$(k);e.onclick=()=>{RKV=k;renderRank()};e.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();RKV=k;renderRank()}}});
+function renderRank(){
+  const w=curWeek(),r=$("rank"),A=m=>m.status==="archived"?1:0,WKOK=weekOf("x")!==null,wh=m=>Number((weekOf(m.id)||{}).hearts||0),wc=m=>Number((weekOf(m.id)||{}).checkins||0);
+  ["d1","d2","d3"].forEach(k=>$(k).className=k===RKV?"on":"");
+  let t=RKT[RKV];if(RKV==="d2")t="Ranking da semana "+w.n+" ("+br(w.from)+" a "+br(w.to)+"). Zera a cada 7 dias.";$("rkh").textContent=t+" O total fica no perfil.";
+  r.textContent="";
+  if(RKV==="d2"&&!WKOK){r.textContent="Indisponível no momento, aguarde a contagem da semana finalizar.";return}
+  const v=m=>RKV==="d1"?Number(m.todayHearts):RKV==="d2"?wh(m):Number(m.hearts);
+  const rk=[...S.members].sort((a,b)=>A(a)-A(b)||v(b)-v(a)||(RKV==="d2"?wc(b)-wc(a):0)||b.hearts-a.hearts||a.nick.localeCompare(b.nick,"pt-BR"));
+  const mx=Math.max(1,...rk.map(v));
+  rk.forEach((m,i)=>{const bt=h("button",null,"row"),n=h("span",m.nick,"nm"),val=v(m);
+    const base=RKV==="d3"&&m.goal?m.goal:mx,bar=h("div",null,"bar"),f=h("i");f.style.width=Math.min(100,val/base*100)+"%";bar.appendChild(f);n.appendChild(bar);
+    let tx="❤️ "+fmt(val);if(RKV==="d3"&&m.goal)tx+=" / "+fmt(m.goal);if(RKV==="d1"&&m.today)tx+=" · ✅";if(RKV==="d2")tx+=" · "+wc(m)+" check-ins";if(m.status==="archived")tx+=" · inativo(a)";
+    const md=["🥇","🥈","🥉"],pos=h("span",i<3&&val>0&&m.status!=="archived"?md[i]:i+1,"pos");if(i<3&&val>0&&m.status!=="archived")pos.style.fontSize="22px";
+    bt.append(pos,n,h("small",tx));
     if(m.status==="archived")bt.style.opacity=".55";bt.onclick=()=>profile(m);r.appendChild(bt)});
   if(!rk.length)r.textContent="Ninguém cadastrado ainda.";
 }
@@ -190,7 +210,7 @@ function profile(m){
     const t=h("h2",p.nick);t.style.margin="0 0 8px";bx.appendChild(t);
     const x=xl(p.x);if(x){const a=h("a","X: @"+x);a.href="https://x.com/"+x;a.target="_blank";a.rel="noopener";a.style.display="block";bx.appendChild(a)}
     if(p.choe)bx.appendChild(h("div","Choeaedol: "+p.choe));
-    const s=h("div","❤️ "+fmt(m.hearts)+" · "+m.checkins+" check-ins · "+m.streak+" seguidos"+(p.goal?" · meta "+fmt(p.goal):""),"sub");s.style.marginTop="8px";bx.appendChild(s);
+    const wk=weekOf(m.id),s=h("div",(wk?"Semana: ❤️ "+fmt(wk.hearts)+" · "+wk.checkins+" check-ins\n":"")+"Total: ❤️ "+fmt(m.hearts)+" · "+m.checkins+" check-ins · "+m.streak+" seguidos"+(p.goal?" · meta "+fmt(p.goal):""),"sub");s.style.whiteSpace="pre-line";s.style.marginTop="8px";bx.appendChild(s);
     const c=h("button","Fechar");c.onclick=()=>pm.hidden=true;bx.appendChild(c)}).catch(e=>{bx.textContent="Erro: "+e.message})}
 
 function renderMod(box,au){

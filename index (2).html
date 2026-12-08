@@ -63,7 +63,7 @@ a{color:var(--accent)}
   <button class="pri" id="gok">Entrar</button> <button id="gnew">Pedir acesso</button>
   <p class="foot" style="margin-top:110px"><a href="#" id="gal" aria-label="admin">⚙</a></p>
 </div>
-<div class="card" id="pend" hidden><h1>Quase lá 💜</h1><div class="hl"></div><p class="sub" id="pm2"></p><button id="pchk">Verificar agora</button></div>
+<div class="card" id="pend" hidden><h1 id="ph">Quase lá 💜</h1><div class="hl"></div><p class="sub" id="pm2"></p><button id="pchk">Verificar agora</button></div>
 <div class="card" id="terms" hidden>
   <h1>Termos de participação</h1><div class="hl"></div>
   <div class="box terms" id="tt"></div>
@@ -120,10 +120,10 @@ const $=i=>document.getElementById(i);
 const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const H={apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"};
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}};
-let pt,rej=false,arc=false,codes={},code=ls("gda_code")||"",me=null,S=null,timer=null,photo="",proof="",tnext="reg",ac=ls("gda_admin")||"";
+let pt,rej=false,codes={},code=ls("gda_code")||"",me=null,S=null,timer=null,photo="",proof="",tnext="reg",ac=ls("gda_admin")||"";
 try{me=JSON.parse(ls("gda_me")||"null")}catch(e){}
 let DEV=ls("gda_dev");if(!DEV){DEV=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()+"xxxxxxxx");ls("gda_dev",DEV)}
-const ERR={fora_do_horario:"O check-in só vale das 08h00 às 11h30 (Brasília).",sem_permissao:"Sem permissão para essa ação.",apelido_em_uso:"Esse apelido já está em uso.",data_invalida:"Data inválida.",dados_invalidos:"Dados inválidos (apelido de 2 a 30 letras; print muito grande?).",ja_aprovado:"Os corações de hoje já foram aprovados.",termos:"É preciso aceitar os termos.",choe_em_uso:"Esse usuário do Choeaedol já está cadastrado.",choe_obrigatorio:"Informe seu usuário do Choeaedol.",print_repetido:"Esse print já foi enviado antes.",admin_outro_aparelho:"O admin está vinculado a outro aparelho.",membro_inativo:"Esse membro está arquivado e não conta mais."};
+const ERR={fora_do_horario:"O check-in só vale das 08h00 às 11h30 (Brasília).",sem_permissao:"Sem permissão para essa ação.",apelido_em_uso:"Esse apelido já está em uso.",data_invalida:"Data inválida.",dados_invalidos:"Dados inválidos (apelido de 2 a 30 letras; print muito grande?).",ja_aprovado:"Os corações de hoje já foram aprovados.",termos:"É preciso aceitar os termos.",choe_em_uso:"Esse usuário do Choeaedol já está cadastrado.",choe_obrigatorio:"Informe seu usuário do Choeaedol.",print_repetido:"Esse print já foi enviado antes.",admin_outro_aparelho:"O admin está vinculado a outro aparelho.",membro_inativo:"Esse membro está inativo e não conta mais."};
 const rpc=(fn,b,pub)=>fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:H,body:JSON.stringify(pub?b:{p_code:b.p_admin||((!$("adm").hidden&&ac)||code),...b})}).then(r=>r.text().then(t=>{
   if(!r.ok){const m=(t.match(/codigo_invalido|apelido_em_uso|fora_do_horario|sem_permissao|data_invalida|dados_invalidos|ja_aprovado|termos|choe_em_uso|choe_obrigatorio|print_repetido|admin_outro_aparelho|membro_inativo/)||[])[0];const e=new Error(ERR[m]||"Erro "+r.status);e.k=m;throw e}
   return t?JSON.parse(t):null}));
@@ -178,7 +178,7 @@ function render(mine){
   const rk=[...S.members].sort((a,b)=>(a.status==="archived")-(b.status==="archived")||b.hearts-a.hearts||b.checkins-a.checkins||a.nick.localeCompare(b.nick,"pt-BR")),r=$("rank");r.textContent="";
   rk.forEach((m,i)=>{const bt=h("button",null,"row"),n=h("span",m.nick,"nm");
     if(m.goal){const bar=h("div",null,"bar"),f=h("i");f.style.width=Math.min(100,m.hearts/m.goal*100)+"%";bar.appendChild(f);n.appendChild(bar)}
-    bt.append(h("span",i+1,"pos"),n,h("small","❤️ "+fmt(m.hearts)+(m.goal?" / "+fmt(m.goal):"")+" · "+m.checkins+" check-ins · "+m.streak+" seguidos"+(m.status==="archived"?" · arquivado(a)":"")));
+    bt.append(h("span",i+1,"pos"),n,h("small","❤️ "+fmt(m.hearts)+(m.goal?" / "+fmt(m.goal):"")+" · "+m.checkins+" check-ins · "+m.streak+" seguidos"+(m.status==="archived"?" · inativo(a)":"")));
     if(m.status==="archived")bt.style.opacity=".55";bt.onclick=()=>profile(m);r.appendChild(bt)});
   if(!rk.length)r.textContent="Ninguém cadastrado ainda.";
 }
@@ -213,7 +213,7 @@ $("cp").onclick=()=>{
   const t=(S.cfg.copy_head||"")+"\nProcura-se:\n\n"+(l.length?l.join("\n"):"ninguém! ❤️💜")+"\n\n"+(S.cfg.copy_tags||"");
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$("cp").textContent="Copiado!";setTimeout(()=>$("cp").textContent="Copiar lista de faltantes",1500)},()=>say(t))};
 const enter=()=>{const v=$("code").value.trim().toUpperCase();if(!v)return;$("gerr").textContent="Verificando…";
-  rpc("claim",{p_code:v},true).then(r=>{me={id:r.id,token:r.token};ls("gda_me",JSON.stringify(me));code=v;load()}).catch(e=>{$("gerr").textContent=e.k==="codigo_invalido"?"Código incorreto.":e.message})};
+  rpc("claim",{p_code:v},true).then(r=>{me={id:r.id,token:r.token};ls("gda_me",JSON.stringify(me));if(r.status==="archived"){$("gerr").textContent="";pend();return}code=v;load()}).catch(e=>{$("gerr").textContent=e.k==="codigo_invalido"?"Código incorreto.":e.message})};
 $("gok").onclick=enter;$("code").onkeydown=e=>{if(e.key==="Enter")enter()};
 $("rp").onchange=async e=>{photo="";const f=e.target.files[0];if(f)photo=await shrink(f,128,.75,true)};
 $("rok").onclick=()=>{const n=$("rn").value.trim();if(n.length<2){$("rerr").textContent=ERR.dados_invalidos;return}
@@ -231,15 +231,15 @@ function recover(){rpc("my_status",{p_id:me.id,p_token:me.token},true).then(r=>{
 function pend(){screen("pend");rpc("my_status",{p_id:me.id,p_token:me.token},true).then(r=>{
   if(r.status==="approved"&&r.code){code=r.code;ls("gda_code",code);load();return}
   if(r.status==="none"){me=null;ls("gda_me",null);screen("gate");return}
-  rej=r.status==="rejected";arc=r.status==="archived"&&!r.react;$("pchk").textContent=rej?"Fazer novo pedido":arc?"Pedir reativação":"Verificar agora";
-  $("pm2").textContent=r.status==="rejected"?"Seu pedido não foi aprovado. Fale com a organização.":r.status==="archived"?(r.react?"Pedido de reativação enviado! Aguarde a aprovação.":"Sua participação está inativa e não conta mais. Sua contagem anterior ficou guardada. Peça reativação para voltar."):"Pedido enviado! Aguarde a aprovação. Esta tela confere sozinha."
-  clearTimeout(pt);if(r.status==="pending"||(r.status==="archived"&&r.react))pt=setTimeout(()=>{if(!$("pend").hidden)pend()},20000)}).catch(()=>{$("pm2").textContent="Não foi possível verificar agora."})}
-$("gnew").onclick=()=>showTerms("req");$("pchk").onclick=()=>{if(rej){rej=false;me=null;ls("gda_me",null);$("pchk").textContent="Verificar agora";screen("gate")}else if(arc){arc=false;rpc("request_reactivation",{p_id:me.id,p_token:me.token},true).then(pend).catch(e=>{$("pm2").textContent=e.message})}else pend()};
+  rej=r.status==="rejected";$("ph").textContent=r.status==="archived"?"Conta suspensa ⛔":rej?"Pedido não aprovado":"Quase lá 💜";$("pchk").textContent=rej?"Fazer novo pedido":"Verificar agora";
+  $("pm2").textContent=r.status==="rejected"?"Seu pedido não foi aprovado. Fale com a organização.":r.status==="archived"?"Por falta de check-in em 2 dias consecutivos, sua participação está inativa. 😢 Sua contagem anterior ficou guardada. Fale com a organização para tentar voltar.":"Pedido enviado! Aguarde a aprovação. Esta tela confere sozinha."
+  clearTimeout(pt);if(r.status==="pending"||r.status==="archived")pt=setTimeout(()=>{if(!$("pend").hidden)pend()},20000)}).catch(()=>{$("pm2").textContent="Não foi possível verificar agora."})}
+$("gnew").onclick=()=>showTerms("req");$("pchk").onclick=()=>{if(rej){rej=false;me=null;ls("gda_me",null);$("pchk").textContent="Verificar agora";screen("gate")}else pend()};
 $("gal").onclick=e=>{e.preventDefault();screen("adm");if(ac)adminIn(ac)};
 function renderReq(box,au){
-  rpc("list_requests",au).then(L=>{box.textContent="";if(!L.length)return;box.appendChild(h("h2","Cadastros e reativações pendentes"));
+  rpc("list_requests",au).then(L=>{box.textContent="";if(!L.length)return;box.appendChild(h("h2","Cadastros pendentes"));
     L.forEach(p=>{const d=h("div",null,"box");if(p.photo){const im=h("img",null,"avatar");im.alt="";im.src=p.photo;d.appendChild(im)}
-      d.appendChild(h("b",p.nick+(p.react?" · pedido de reativação":"")));d.appendChild(h("div","X: "+(p.x||"-")+" · Choeaedol: "+(p.choe||"-"),"sub"));
+      d.appendChild(h("b",p.nick));d.appendChild(h("div","X: "+(p.x||"-")+" · Choeaedol: "+(p.choe||"-"),"sub"));
       const ok=h("button","Aprovar","pri"),no=h("button","Recusar"),a=h("div",null,"acts");
       ok.onclick=()=>rpc("decide_request",{...au,p_member:p.id,p_ok:true}).then(c=>{d.textContent="";d.appendChild(h("b",p.nick+" aprovado(a) ✅"));
         const t=h("textarea");t.value=welcome(p.nick,c);const cb=h("button","Copiar mensagem de boas-vindas","pri");cb.onclick=()=>copyTxt(t.value,cb);d.append(t,cb)}).catch(e=>alert(e.message));
@@ -258,7 +258,7 @@ const adm=(p)=>rpc("admin_member",{p_admin:ac,...p}).then(fetchAll).then(buildAd
 function buildAdmin(){
   const ap=$("ap");ap.textContent="";
   {const A=S.members.filter(m=>m.status!=="archived"),R=S.members.filter(m=>m.status==="archived"),hb=R.reduce((t,m)=>t+Number(m.hearts),0);
-   const sb=h("div",null,"box stat");[[A.length,"ativos"],[R.length,"arquivados"],[A.filter(m=>m.inactive).length,"⚠️ a arquivar"],[fmt(hb),"❤️ dos arquivados"]].forEach(([n,l])=>{const d=h("div");d.append(h("b",n),h("span",l));sb.appendChild(d)});ap.appendChild(sb)}
+   const sb=h("div",null,"box stat");[[A.length,"ativos"],[R.length,"inativos"],[A.filter(m=>m.inactive).length,"⚠️ a arquivar"],[fmt(hb),"❤️ dos inativos"]].forEach(([n,l])=>{const d=h("div");d.append(h("b",n),h("span",l));sb.appendChild(d)});ap.appendChild(sb)}
   ap.appendChild(h("h2","Moderação de prints"));const mb=h("div");ap.appendChild(mb);renderAll(mb,{p_id:null,p_token:null,p_admin:ac});
   ap.appendChild(h("h2","Textos do site"));
   [["banner","Aviso no topo (vazio = sem aviso)"],["terms","Termos e condições"],["copy_head","Faltantes: título do texto"],["copy_tags","Faltantes: hashtags"],["welcome","Boas-vindas: use {apelido} {codigo} {link}"]].forEach(([k,lb])=>{
@@ -274,7 +274,7 @@ function buildAdmin(){
     rb.onclick=async()=>{if(!confirm("Arquivar "+ina.length+" participante(s) com 2 dias sem check-in? A contagem deles fica guardada."))return;
       for(const m of ina)await rpc("admin_member",{p_admin:ac,p_id:m.id,p_action:"archive",p_val:null});fetchAll().then(buildAdmin)};ap.appendChild(rb)}
   [...S.members].sort((a,b)=>a.nick.localeCompare(b.nick,"pt-BR")).forEach(m=>{
-    const bx=h("div",null,"box");bx.appendChild(h("b",m.nick+(m.inactive?" ⚠️ 2 dias sem check-in":"")+(m.status==="archived"?" · 🗄️ arquivado(a)":"")));
+    const bx=h("div",null,"box");bx.appendChild(h("b",m.nick+(m.inactive?" ⚠️ 2 dias sem check-in":"")+(m.status==="archived"?" · 🗄️ inativo(a)":"")));
     bx.appendChild(h("div",m.checkins+" check-ins · "+m.streak+" seguidos · ❤️ "+fmt(m.hearts)+(m.goal?" · meta "+fmt(m.goal):"")+" · código "+(codes[m.id]||"-"),"sub"));
     const a=h("div",null,"acts"),mb2=h("button",m.mod?"Moderador ✓":"Tornar moderador"),gb2=h("button","Meta"),rm=h("button","Remover");
     mb2.onclick=()=>adm({p_id:m.id,p_action:"mod",p_val:String(!m.mod)});

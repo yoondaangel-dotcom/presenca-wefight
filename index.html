@@ -198,7 +198,8 @@ function renderRank(){
   const mx=Math.max(1,...rk.map(v));
   rk.forEach((m,i)=>{const bt=h("button",null,"row"),n=h("span",m.nick,"nm"),val=v(m);
     const base=RKV==="d3"&&m.goal?m.goal:mx,bar=h("div",null,"bar"),f=h("i");f.style.width=Math.min(100,val/base*100)+"%";bar.appendChild(f);n.appendChild(bar);
-    let tx="❤️ "+fmt(val);if(RKV==="d3"&&m.goal)tx+=" / "+fmt(m.goal);if(RKV==="d1"&&m.proof==="approved")tx+=" · ✅";if(RKV==="d2")tx+=" · "+wc(m)+" check-ins";if(m.status==="archived")tx+=" · inativo(a)";
+    const sk=Math.max(0,Number(m.streak)-(m.today&&m.proof!=="approved"?1:0));
+    let tx="❤️ "+fmt(val);if(RKV==="d3"&&m.goal)tx+=" / "+fmt(m.goal);{const pend=m.today&&m.proof!=="approved"?1:0,ic=sk>7?"🔥":(sk===0&&Number(m.checkins)-pend>0)?"💔":"✅";tx+=" · "+ic+" "+sk}if(m.status==="archived")tx+=" · inativo(a)";
     const md=["🥇","🥈","🥉"],pos=h("span",i<3&&val>0&&m.status!=="archived"?md[i]:i+1,"pos");if(i<3&&val>0&&m.status!=="archived")pos.style.fontSize="22px";
     bt.append(pos,n,h("small",tx));
     if(m.status==="archived")bt.style.opacity=".55";bt.onclick=()=>profile(m);r.appendChild(bt)});

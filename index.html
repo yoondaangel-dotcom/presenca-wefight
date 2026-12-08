@@ -63,7 +63,7 @@ a{color:var(--accent)}
   <button class="pri" id="gok">Entrar</button> <button id="gnew">Pedir acesso</button>
   <p class="foot" style="margin-top:110px"><a href="#" id="gal" aria-label="admin">⚙</a></p>
 </div>
-<div class="card" id="pend" hidden><h1 id="ph">Quase lá 💜</h1><div class="hl"></div><p class="sub" id="pm2"></p><button id="pchk">Verificar agora</button></div>
+<div class="card" id="pend" hidden><h1 id="ph">Quase lá 💜</h1><div class="hl"></div><p class="sub" id="pm2"></p><button id="pchk">Verificar agora</button> <button id="prx" class="pri" hidden>Pedir para voltar</button></div>
 <div class="card" id="terms" hidden>
   <h1>Termos de participação</h1><div class="hl"></div>
   <div class="box terms" id="tt"></div>
@@ -229,9 +229,10 @@ function recover(){rpc("my_status",{p_id:me.id,p_token:me.token},true).then(r=>{
 function pend(){screen("pend");rpc("my_status",{p_id:me.id,p_token:me.token},true).then(r=>{
   if(r.status==="approved"&&r.code){code=r.code;ls("gda_code",code);load();return}
   if(r.status==="none"){me=null;ls("gda_me",null);screen("gate");return}
-  rej=r.status==="rejected";$("ph").textContent=r.status==="archived"?"Conta suspensa ⛔":rej?"Pedido não aprovado":"Quase lá 💜";$("pchk").textContent=rej?"Fazer novo pedido":"Verificar agora";
-  $("pm2").textContent=r.status==="rejected"?"Seu pedido não foi aprovado. Fale com a organização.":r.status==="archived"?"Por falta de check-in em 2 dias consecutivos, sua participação está inativa. 😢 Sua contagem anterior ficou guardada. Fale com a organização para tentar voltar.":"Pedido enviado! Aguarde a aprovação. Esta tela confere sozinha."
+  rej=r.status==="rejected";$("prx").hidden=r.status!=="archived"||!!r.react;$("ph").textContent=r.status==="archived"?"Conta suspensa ⛔":rej?"Pedido não aprovado":"Quase lá 💜";$("pchk").textContent=rej?"Fazer novo pedido":"Verificar agora";
+  $("pm2").textContent=r.status==="rejected"?"Seu pedido não foi aprovado. Fale com a organização.":r.status==="archived"?"Por falta de check-in em 2 dias consecutivos, sua participação está inativa. 😢 Sua contagem anterior ficou guardada. "+(r.react?"Seu pedido para voltar foi enviado ✅ A organização vai analisar. Esta tela confere sozinha.":"Se quiser voltar, peça abaixo e a organização vai analisar. 💜"):"Pedido enviado! Aguarde a aprovação. Esta tela confere sozinha."
   clearTimeout(pt);if(r.status==="pending"||r.status==="archived")pt=setTimeout(()=>{if(!$("pend").hidden)pend()},20000)}).catch(()=>{$("pm2").textContent="Não foi possível verificar agora."})}
+$("prx").onclick=()=>{$("prx").disabled=true;rpc("request_reactivation",{p_id:me.id,p_token:me.token},true).then(pend).catch(e=>{$("pm2").textContent=e.message}).finally(()=>$("prx").disabled=false)};
 $("gnew").onclick=()=>showTerms("req");$("pchk").onclick=()=>{if(rej){rej=false;me=null;ls("gda_me",null);$("pchk").textContent="Verificar agora";screen("gate")}else pend()};
 $("gal").onclick=e=>{e.preventDefault();screen("adm");if(ac)adminIn(ac)};
 function renderReq(box,au){
@@ -258,6 +259,10 @@ function buildAdmin(){
   const ap=$("ap");ap.textContent="";
   {const A=S.members.filter(m=>m.status!=="archived"),R=S.members.filter(m=>m.status==="archived"),hb=R.reduce((t,m)=>t+Number(m.hearts),0);
    const sb=h("div",null,"box stat");[[A.length,"ativos"],[R.length,"inativos"],[A.filter(m=>m.inactive).length,"⚠️ a arquivar"],[fmt(hb),"❤️ dos inativos"]].forEach(([n,l])=>{const d=h("div");d.append(h("b",n),h("span",l));sb.appendChild(d)});ap.appendChild(sb)}
+  {const RQ=S.members.filter(m=>m.react&&m.status==="archived");if(RQ.length){ap.appendChild(h("h2","Pedidos para voltar ("+RQ.length+")"));
+    RQ.forEach(m=>{const bx=h("div",null,"box"),a=h("div",null,"acts"),ok=h("button","Reativar","pri"),no=h("button","Dispensar");bx.appendChild(h("b",m.nick+" · ❤️ "+fmt(m.hearts)+" · "+m.checkins+" check-ins"));
+      ok.onclick=()=>adm({p_id:m.id,p_action:"reactivate",p_val:null});no.onclick=()=>rpc("admin_dismiss",{p_admin:ac,p_id:m.id}).then(fetchAll).then(buildAdmin).catch(e=>alert(e.message));
+      a.append(ok,no);bx.appendChild(a);ap.appendChild(bx)})}}
   ap.appendChild(h("h2","Moderação de prints"));const mb=h("div");ap.appendChild(mb);renderAll(mb,{p_id:null,p_token:null,p_admin:ac});
   ap.appendChild(h("h2","Textos do site"));
   [["banner","Aviso no topo (vazio = sem aviso)"],["terms","Termos e condições"],["copy_tags","Hashtags dos textos copiados"],["welcome","Boas-vindas: use {apelido} {codigo} {link}"]].forEach(([k,lb])=>{

@@ -91,8 +91,7 @@ a{color:var(--accent)}
     <div class="box"><div class="sub">O print precisa mostrar o seu usuário, a data de hoje (KST) e os corações.</div><label>Voted Hearts (número do comprovante)</label><input id="hv" type="text" inputmode="numeric" placeholder="ex.: 110">
       <label>Print do Choeaedol</label><input id="hp" type="file" accept="image/*">
       <div class="sub" id="ps"></div><button class="pri" id="hs">Fazer check-in e enviar comprovante ❤️</button></div>
-    <h2>Faltam fazer check-in <span id="nm"></span></h2><div id="miss"></div>
-    <button id="cp" style="margin-top:8px">Copiar lista de faltantes</button>
+    <h2>Mural do dia 💔</h2><div id="miss" class="box"></div>
   </section>
   <section id="v2" hidden>
     <div class="box stat"><div><b id="s1">0</b><span>hoje</span></div><div><b id="s2">0</b><span>na semana</span></div><div><b id="s3">0</b><span>total ❤️</span></div></div>
@@ -170,10 +169,11 @@ function render(mine){
   const P={pending:"⏳ Print aguardando aprovação.",approved:"✅ Aprovado: ❤️ "+fmt(mine.todayHearts)+" hoje.",rejected:"❌ Print recusado. Envie outro."};
   
   $("ps").textContent=P[mine.proof]||"";$("hs").disabled=!S.open||mine.proof==="approved";
-  const miss=S.members.filter(m=>!m.today&&m.status!=="archived").sort((a,b)=>a.nick.localeCompare(b.nick,"pt-BR"));
-  $("nm").textContent="("+miss.length+")";const ml=$("miss");ml.textContent="";
-  miss.forEach(m=>ml.appendChild(h("div","• "+m.nick,"sub")));
-  if(!miss.length)ml.appendChild(h("div","Todo mundo fez check-in hoje. 💜","sub"));
+  {const hm=new Date().toLocaleTimeString("en-GB",{timeZone:"America/Sao_Paulo",hour12:false,hour:"2-digit",minute:"2-digit"}),ml=$("miss");ml.textContent="";
+   const miss=S.members.filter(m=>!m.today&&m.status!=="archived").sort((a,b)=>a.nick.localeCompare(b.nick,"pt-BR"));
+   if(hm<"11:30")ml.appendChild(h("div","O mural de hoje aparece depois das 11h30, quando o check-in fecha. 💜","sub"));
+   else if(!miss.length)ml.appendChild(h("div","Todo mundo fez check-in hoje! 🎉 Parabéns, esquadrão! 💜"));
+   else{ml.appendChild(h("div","Poxa, que pena! 😢 Hoje não conseguiram fazer o check-in:"));const p=h("div",miss.map(m=>m.nick).join(" · "),"sub");p.style.margin="8px 0";ml.appendChild(p);ml.appendChild(h("div","Amanhã te esperamos! 💜"))}}
   const D0=Date.UTC(2026,11,8),wk=Math.floor((Date.parse(S.kst)-D0)/864e5/7);let tot=0,ws=0,td=0;
   S.daily.forEach(x=>{const n=Number(x.h);tot+=n;if(Math.floor((Date.parse(x.d)-D0)/864e5/7)===wk)ws+=n;if(x.d===S.kst)td=n});
   $("s1").textContent=fmt(td);$("s2").textContent=fmt(ws);$("s3").textContent=fmt(tot);
@@ -210,10 +210,6 @@ $("hp").onchange=async e=>{proof="";const f=e.target.files[0];if(f)proof=await s
 $("hs").onclick=()=>{const n=parseInt($("hv").value.replace(/\D/g,""),10);if(isNaN(n)||n<0){say("Digite o número de corações.");return}
   if(!proof){say("Anexe o print do Choeaedol.");return}
   rpc("submit_proof",{p_id:me.id,p_token:me.token,p_date:S.kst,p_hearts:n,p_image:proof}).then(()=>{burst($("hs"));proof="";$("hp").value="";return load().then(()=>say(THANKS[Math.floor(Math.random()*THANKS.length)]))}).catch(e=>say(e.message))};
-$("cp").onclick=()=>{
-  const l=S.members.filter(m=>!m.today&&m.status!=="archived").sort((a,b)=>a.nick.localeCompare(b.nick,"pt-BR")).map(m=>{const x=xl(m.x),c=String(m.choe||"").trim();return m.nick+(c?" | "+c:"")+(x?" - @"+x:"")});
-  const t=(S.cfg.copy_head||"")+"\nProcura-se:\n\n"+(l.length?l.join("\n"):"ninguém! ❤️💜")+"\n\n"+(S.cfg.copy_tags||"");
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$("cp").textContent="Copiado!";setTimeout(()=>$("cp").textContent="Copiar lista de faltantes",1500)},()=>say(t))};
 const enter=()=>{const v=$("code").value.trim().toUpperCase();if(!v)return;$("gerr").textContent="Verificando…";
   rpc("claim",{p_code:v},true).then(r=>{me={id:r.id,token:r.token};ls("gda_me",JSON.stringify(me));if(r.status==="archived"){$("gerr").textContent="";pend();return}code=v;load()}).catch(e=>{$("gerr").textContent=e.k==="codigo_invalido"?"Código incorreto.":e.message})};
 $("gok").onclick=enter;$("code").onkeydown=e=>{if(e.key==="Enter")enter()};
@@ -249,6 +245,7 @@ function renderReq(box,au){
       a.append(ok,no);d.appendChild(a);box.appendChild(d)})}).catch(e=>{box.textContent="Erro: "+e.message})}
 const renderAll=(box,au)=>{box.textContent="";const r=h("div"),p=h("div");box.append(r,p);renderReq(r,au);renderMod(p,au)};
 
+
 /* ===== ADMIN ===== */
 $("al").onclick=e=>{e.preventDefault();screen("adm");if(ac)adminIn(ac)};
 $("ab").onclick=()=>{$("adm").hidden=true;if(code)load();else if(me)pend();else screen("gate")};
@@ -263,7 +260,7 @@ function buildAdmin(){
    const sb=h("div",null,"box stat");[[A.length,"ativos"],[R.length,"inativos"],[A.filter(m=>m.inactive).length,"⚠️ a arquivar"],[fmt(hb),"❤️ dos inativos"]].forEach(([n,l])=>{const d=h("div");d.append(h("b",n),h("span",l));sb.appendChild(d)});ap.appendChild(sb)}
   ap.appendChild(h("h2","Moderação de prints"));const mb=h("div");ap.appendChild(mb);renderAll(mb,{p_id:null,p_token:null,p_admin:ac});
   ap.appendChild(h("h2","Textos do site"));
-  [["banner","Aviso no topo (vazio = sem aviso)"],["terms","Termos e condições"],["copy_head","Faltantes: título do texto"],["copy_tags","Faltantes: hashtags"],["welcome","Boas-vindas: use {apelido} {codigo} {link}"]].forEach(([k,lb])=>{
+  [["banner","Aviso no topo (vazio = sem aviso)"],["terms","Termos e condições"],["copy_tags","Hashtags dos textos copiados"],["welcome","Boas-vindas: use {apelido} {codigo} {link}"]].forEach(([k,lb])=>{
     const bx=h("div",null,"box"),t=h("textarea");t.value=S.cfg[k]||"";if(k==="terms")t.style.minHeight="200px";
     const b=h("button","Salvar","pri");b.onclick=()=>rpc("admin_set",{p_admin:ac,p_key:k,p_value:t.value}).then(()=>{b.textContent="Salvo ✓";return fetchState()}).catch(e=>alert(e.message));
     bx.append(h("label",lb),t,b);ap.appendChild(bx)});

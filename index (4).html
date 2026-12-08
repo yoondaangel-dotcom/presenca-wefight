@@ -3,11 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14080d"><!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14080d">
 <title>Esquadrão GDA ❤️</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
@@ -68,7 +63,7 @@ a{color:var(--accent)}
   <button class="pri" id="gok">Entrar</button> <button id="gnew">Pedir acesso</button>
   <p class="foot" style="margin-top:110px"><a href="#" id="gal" aria-label="admin">⚙</a></p>
 </div>
-<div class="card" id="pend" hidden><h1 id="ph">Quase lá 💜</h1><div class="hl"></div><p class="sub" id="pm2"></p><button id="pchk">Verificar agora</button></div>
+<div class="card" id="pend" hidden><h1 id="ph">Quase lá 💜</h1><div class="hl"></div><p class="sub" id="pm2"></p><button id="pchk">Verificar agora</button> <button id="prx" class="pri" hidden>Pedir para voltar</button></div>
 <div class="card" id="terms" hidden>
   <h1>Termos de participação</h1><div class="hl"></div>
   <div class="box terms" id="tt"></div>
@@ -234,9 +229,10 @@ function recover(){rpc("my_status",{p_id:me.id,p_token:me.token},true).then(r=>{
 function pend(){screen("pend");rpc("my_status",{p_id:me.id,p_token:me.token},true).then(r=>{
   if(r.status==="approved"&&r.code){code=r.code;ls("gda_code",code);load();return}
   if(r.status==="none"){me=null;ls("gda_me",null);screen("gate");return}
-  rej=r.status==="rejected";$("ph").textContent=r.status==="archived"?"Conta suspensa ⛔":rej?"Pedido não aprovado":"Quase lá 💜";$("pchk").textContent=rej?"Fazer novo pedido":"Verificar agora";
-  $("pm2").textContent=r.status==="rejected"?"Seu pedido não foi aprovado. Fale com a organização.":r.status==="archived"?"Por falta de check-in em 2 dias consecutivos, sua participação está inativa. 😢 Sua contagem anterior ficou guardada. Fale com a organização para tentar voltar.":"Pedido enviado! Aguarde a aprovação. Esta tela confere sozinha."
+  rej=r.status==="rejected";$("prx").hidden=r.status!=="archived"||!!r.react;$("ph").textContent=r.status==="archived"?"Conta suspensa ⛔":rej?"Pedido não aprovado":"Quase lá 💜";$("pchk").textContent=rej?"Fazer novo pedido":"Verificar agora";
+  $("pm2").textContent=r.status==="rejected"?"Seu pedido não foi aprovado. Fale com a organização.":r.status==="archived"?"Por falta de check-in em 2 dias consecutivos, sua participação está inativa. 😢 Sua contagem anterior ficou guardada. "+(r.react?"Seu pedido para voltar foi enviado ✅ A organização vai analisar. Esta tela confere sozinha.":"Se quiser voltar, peça abaixo e a organização vai analisar. 💜"):"Pedido enviado! Aguarde a aprovação. Esta tela confere sozinha."
   clearTimeout(pt);if(r.status==="pending"||r.status==="archived")pt=setTimeout(()=>{if(!$("pend").hidden)pend()},20000)}).catch(()=>{$("pm2").textContent="Não foi possível verificar agora."})}
+$("prx").onclick=()=>{$("prx").disabled=true;rpc("request_reactivation",{p_id:me.id,p_token:me.token},true).then(pend).catch(e=>{$("pm2").textContent=e.message}).finally(()=>$("prx").disabled=false)};
 $("gnew").onclick=()=>showTerms("req");$("pchk").onclick=()=>{if(rej){rej=false;me=null;ls("gda_me",null);$("pchk").textContent="Verificar agora";screen("gate")}else pend()};
 $("gal").onclick=e=>{e.preventDefault();screen("adm");if(ac)adminIn(ac)};
 function renderReq(box,au){
@@ -263,294 +259,13 @@ function buildAdmin(){
   const ap=$("ap");ap.textContent="";
   {const A=S.members.filter(m=>m.status!=="archived"),R=S.members.filter(m=>m.status==="archived"),hb=R.reduce((t,m)=>t+Number(m.hearts),0);
    const sb=h("div",null,"box stat");[[A.length,"ativos"],[R.length,"inativos"],[A.filter(m=>m.inactive).length,"⚠️ a arquivar"],[fmt(hb),"❤️ dos inativos"]].forEach(([n,l])=>{const d=h("div");d.append(h("b",n),h("span",l));sb.appendChild(d)});ap.appendChild(sb)}
+  {const RQ=S.members.filter(m=>m.react&&m.status==="archived");if(RQ.length){ap.appendChild(h("h2","Pedidos para voltar ("+RQ.length+")"));
+    RQ.forEach(m=>{const bx=h("div",null,"box"),a=h("div",null,"acts"),ok=h("button","Reativar","pri"),no=h("button","Dispensar");bx.appendChild(h("b",m.nick+" · ❤️ "+fmt(m.hearts)+" · "+m.checkins+" check-ins"));
+      ok.onclick=()=>adm({p_id:m.id,p_action:"reactivate",p_val:null});no.onclick=()=>rpc("admin_dismiss",{p_admin:ac,p_id:m.id}).then(fetchAll).then(buildAdmin).catch(e=>alert(e.message));
+      a.append(ok,no);bx.appendChild(a);ap.appendChild(bx)})}}
   ap.appendChild(h("h2","Moderação de prints"));const mb=h("div");ap.appendChild(mb);renderAll(mb,{p_id:null,p_token:null,p_admin:ac});
   ap.appendChild(h("h2","Textos do site"));
   [["banner","Aviso no topo (vazio = sem aviso)"],["terms","Termos e condições"],["copy_tags","Hashtags dos textos copiados"],["welcome","Boas-vindas: use {apelido} {codigo} {link}"]].forEach(([k,lb])=>{
-    const bx=h("div",null,"box"),t=h("textarea");t.value=S.cfg[k]||"";if(k==="terms")t.style.minHeight="200px";
-    const b=h("button","Salvar","pri");b.onclick=()=>rpc("admin_set",{p_admin:ac,p_key:k,p_value:t.value}).then(()=>{b.textContent="Salvo ✓";return fetchState()}).catch(e=>alert(e.message));
-    bx.append(h("label",lb),t,b);ap.appendChild(bx)});
-  ap.appendChild(h("h2","Metas e membros"));
-  const g=h("div",null,"box"),gi=h("input");gi.type="text";gi.inputMode="numeric";gi.placeholder="Meta de corações para todos (ex.: 1000)";
-  const gb=h("button","Aplicar a todos","pri");gb.onclick=()=>confirm("Definir a meta de TODOS?")&&adm({p_id:null,p_action:"goal_all",p_val:gi.value.replace(/\D/g,"")});
-  g.append(gi,gb);ap.appendChild(g);
-  const ina=S.members.filter(m=>m.inactive);
-  if(ina.length){const rb=h("button","Arquivar inativos ("+ina.length+"): "+ina.map(m=>m.nick).join(", "));rb.style.cssText="width:100%;margin-bottom:10px";
-    rb.onclick=async()=>{if(!confirm("Arquivar "+ina.length+" participante(s) com 2 dias sem check-in? A contagem deles fica guardada."))return;
-      for(const m of ina)await rpc("admin_member",{p_admin:ac,p_id:m.id,p_action:"archive",p_val:null});fetchAll().then(buildAdmin)};ap.appendChild(rb)}
-  [...S.members].sort((a,b)=>a.nick.localeCompare(b.nick,"pt-BR")).forEach(m=>{
-    const bx=h("div",null,"box");bx.appendChild(h("b",m.nick+(m.inactive?" ⚠️ 2 dias sem check-in":"")+(m.status==="archived"?" · 🗄️ inativo(a)":"")));
-    bx.appendChild(h("div",m.checkins+" check-ins · "+m.streak+" seguidos · ❤️ "+fmt(m.hearts)+(m.goal?" · meta "+fmt(m.goal):"")+" · código "+(codes[m.id]||"-"),"sub"));
-    const a=h("div",null,"acts"),mb2=h("button",m.mod?"Moderador ✓":"Tornar moderador"),gb2=h("button","Meta"),rm=h("button","Remover");
-    mb2.onclick=()=>adm({p_id:m.id,p_action:"mod",p_val:String(!m.mod)});
-    gb2.onclick=()=>{const v=prompt("Meta de corações de "+m.nick+" (vazio = sem meta):",m.goal||"");if(v!==null)adm({p_id:m.id,p_action:"goal",p_val:v.replace(/\D/g,"")})};
-    rm.onclick=()=>confirm("Remover "+m.nick+"? Isso APAGA também os corações e check-ins dela. Para guardar a contagem, use Arquivar.")&&adm({p_id:m.id,p_action:"remove",p_val:null});
-    const cw=h("button","Copiar boas-vindas"),nc=h("button","Novo código");cw.onclick=()=>copyTxt(welcome(m.nick,codes[m.id]||""),cw);nc.onclick=()=>confirm("Gerar novo código para "+m.nick+"? O antigo para de funcionar.")&&adm({p_id:m.id,p_action:"newcode",p_val:null});const ar=h("button",m.status==="archived"?"Reativar":"Arquivar");ar.onclick=()=>adm({p_id:m.id,p_action:m.status==="archived"?"reactivate":"archive",p_val:null});a.append(mb2,gb2,ar,cw,nc,rm);bx.appendChild(a);ap.appendChild(bx)})}
-
-if(code)load();else if(me)recover();else screen("gate");
-})();
-</script>
-</body>
-</html>
-<title>Esquadrão GDA ❤️</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
-<style>
-:root{--bg:#fff5f7;--surface:#fff;--ink:#241016;--mute:#7d5b66;--line:#f0d3dc;--accent:#e11d48;--accent2:#ff6fa5;--ok:#1b7f4b}
-@media (prefers-color-scheme:dark){:root{--bg:#14080d;--surface:#21101a;--ink:#fdeef2;--mute:#c79aa9;--line:#3a1b29;--accent:#ff3b6b;--accent2:#ff8fb8;--ok:#4cc38a}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif}
-body::before{content:"";position:fixed;left:0;right:0;bottom:0;height:35vh;pointer-events:none;background:radial-gradient(ellipse at 50% 120%,rgba(255,59,107,.25),transparent 65%);animation:fl 3s ease-in-out infinite}
-@keyframes fl{0%,100%{opacity:.6}50%{opacity:1}}
-body::after{content:"7";position:fixed;right:-2vw;bottom:-6vw;font:700 38vw/1 "Barlow Condensed",Impact,sans-serif;color:var(--accent);opacity:.05;pointer-events:none}
-main,.card{position:relative;z-index:1}
-main{max-width:720px;margin:0 auto;padding:20px 16px 70px}
-.card{max-width:420px;margin:6vh auto 0;padding:0 16px 40px}
-h1{font:700 34px/1 "Barlow Condensed",Impact,sans-serif;margin:0 0 8px}
-h2{font:600 20px/1.1 "Barlow Condensed",Impact,sans-serif;margin:22px 0 8px}
-.hl{height:3px;width:120px;border-radius:2px;margin-bottom:12px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent));background-size:200% 100%;animation:sh 4s linear infinite}
-@keyframes sh{to{background-position:-200% 0}}
-.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
-input,textarea{width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 11px;font:inherit;margin:4px 0 10px}
-input[type=checkbox]{width:auto;margin:0 8px 0 0}
-textarea{min-height:90px}
-label{font-size:13px;color:var(--mute)}
-button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 13px;transition:transform .12s}
-button:active{transform:scale(.97)}button:disabled{opacity:.5;cursor:not-allowed}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{flex:1}.tabs .on{border-color:var(--accent);font-weight:600}
-.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-.stat{display:flex;gap:10px}.stat div{flex:1;text-align:center}
-.stat b{display:block;font:700 34px/1 "Barlow Condensed",Impact,sans-serif;color:var(--accent)}.stat span{font-size:12px;color:var(--mute)}
-.ok{color:var(--ok);font-weight:600}.bad{color:var(--accent);font-weight:600}
-.big{width:100%;padding:16px;font-size:18px}
-.row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:6px}
-.row .pos{font:700 20px "Barlow Condensed",Impact,sans-serif;width:28px;color:var(--accent)}
-.row .nm{flex:1}.row small{color:var(--mute);text-align:right}
-.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
-.msg{white-space:pre-wrap;background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:12px;margin:10px 0}
-.terms{max-height:46vh;overflow:auto;white-space:pre-wrap;font-size:14px}
-.avatar{width:96px;height:96px;border-radius:50%;object-fit:cover;background:var(--line);display:block;margin:0 auto 10px}
-.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.acts button{padding:5px 9px;font-size:13px}
-#pm{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-#pm .box{max-width:320px;width:100%;text-align:center}
-a{color:var(--accent)}
-.hb{position:fixed;z-index:60;pointer-events:none;font-size:22px;animation:up 1.1s ease-out forwards}
-@keyframes up{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-110px) scale(1.4)}}
-.foot{text-align:center;font-size:11px;opacity:.15;transition:opacity .2s}.foot:hover,.foot:focus-within{opacity:.9}.foot a{color:inherit;text-decoration:none;padding:14px;display:inline-block}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<div class="card" id="gate" hidden>
-  <h1>Esquadrão GDA ❤️</h1><div class="hl"></div>
-  <p class="sub">Digite o seu código de acesso. 💜</p>
-  <input id="code" type="password" autocomplete="off" aria-label="Código">
-  <p class="sub bad" id="gerr"></p>
-  <button class="pri" id="gok">Entrar</button> <button id="gnew">Pedir acesso</button>
-  <p class="foot" style="margin-top:110px"><a href="#" id="gal" aria-label="admin">⚙</a></p>
-</div>
-<div class="card" id="pend" hidden><h1 id="ph">Quase lá 💜</h1><div class="hl"></div><p class="sub" id="pm2"></p><button id="pchk">Verificar agora</button></div>
-<div class="card" id="terms" hidden>
-  <h1>Termos de participação</h1><div class="hl"></div>
-  <div class="box terms" id="tt"></div>
-  <label><input type="checkbox" id="tc">Li, compreendi e concordo com os termos.</label>
-  <p></p><button class="pri" id="tok" disabled>Continuar</button>
-</div>
-<div class="card" id="reg" hidden>
-  <h1>Seu cadastro</h1><div class="hl"></div>
-  <p class="sub">Só o apelido aparece no ranking. O resto fica no seu perfil.</p>
-  <label>Apelido *</label><input id="rn" maxlength="30">
-  <label>Usuário do X (Twitter)</label><input id="rx" placeholder="@usuario" maxlength="40">
-  <label>Usuário no Choeaedol *</label><input id="rc" maxlength="40">
-  <label>Foto (opcional)</label><input id="rp" type="file" accept="image/*">
-  <p class="sub bad" id="rerr"></p>
-  <button class="pri" id="rok">Cadastrar</button>
-</div>
-<main id="app" hidden>
-  <h1>Esquadrão GDA ❤️</h1><div class="hl"></div>
-  <p class="sub">41º Golden Disc Awards no Choeaedol · 07/12/2026 a 03/01/2027</p>
-  <div class="tabs"><button id="t1" class="on">Hoje</button><button id="t2">Ranking</button><button id="t3" hidden>Moderar</button></div>
-  <div id="err"></div>
-  <section id="v1">
-    <div id="bn"></div><div id="ch"></div>
-    <div class="box"><div id="st"></div><p class="sub" id="sk" style="margin:4px 0 12px"></p></div>
-    <div class="box"><div class="sub">O print precisa mostrar o seu usuário, a data de hoje (KST) e os corações.</div><label>Voted Hearts (número do comprovante)</label><input id="hv" type="text" inputmode="numeric" placeholder="ex.: 110">
-      <label>Print do Choeaedol</label><input id="hp" type="file" accept="image/*">
-      <div class="sub" id="ps"></div><button class="pri" id="hs">Fazer check-in e enviar comprovante ❤️</button></div>
-    <h2>Faltam fazer check-in <span id="nm"></span></h2><div id="miss"></div>
-    <button id="cp" style="margin-top:8px">Copiar lista de faltantes</button>
-  </section>
-  <section id="v2" hidden>
-    <div class="box stat"><div><b id="s1">0</b><span>hoje</span></div><div><b id="s2">0</b><span>na semana</span></div><div><b id="s3">0</b><span>total ❤️</span></div></div>
-    <div id="rank"></div>
-  </section>
-  <section id="v3" hidden></section>
-  <p class="sub" id="mycode" style="text-align:center;margin-top:30px"></p>
-  <p class="sub" style="text-align:center">GDA ❤️ · borahae 💜</p>
-  <p class="foot" style="margin-top:90px"><a href="#" id="al" aria-label="admin">⚙</a></p>
-</main>
-<main id="adm" hidden>
-  <h1>Admin ⚙️</h1><div class="hl"></div>
-  <button id="ab">← Voltar</button>
-  <div id="alg" class="box" style="margin-top:12px"><label>Senha de admin</label><input id="ac" type="password" autocomplete="off"><p class="sub bad" id="aerr"></p><button class="pri" id="aok">Entrar</button></div>
-  <div id="ap" hidden></div>
-</main>
-<div id="pm" hidden></div>
-<script>
-// ====== CONFIGURE AQUI ======
-var SUPABASE_URL = "https://bbqoervaufvlekwuveqh.supabase.co";
-var SUPABASE_ANON_KEY = "sb_publishable_8aPZJhRI4mpPOft24CDZng_5AqqhwBu";
-// ============================
-(()=>{
-const $=i=>document.getElementById(i);
-const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
-const H={apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"};
-const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}};
-let pt,rej=false,codes={},code=ls("gda_code")||"",me=null,S=null,timer=null,photo="",proof="",tnext="reg",ac=ls("gda_admin")||"";
-try{me=JSON.parse(ls("gda_me")||"null")}catch(e){}
-let DEV=ls("gda_dev");if(!DEV){DEV=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()+"xxxxxxxx");ls("gda_dev",DEV)}
-const ERR={fora_do_horario:"O check-in só vale das 08h00 às 11h30 (Brasília).",sem_permissao:"Sem permissão para essa ação.",apelido_em_uso:"Esse apelido já está em uso.",data_invalida:"Data inválida.",dados_invalidos:"Dados inválidos (apelido de 2 a 30 letras; print muito grande?).",ja_aprovado:"Os corações de hoje já foram aprovados.",termos:"É preciso aceitar os termos.",choe_em_uso:"Esse usuário do Choeaedol já está cadastrado.",choe_obrigatorio:"Informe seu usuário do Choeaedol.",print_repetido:"Esse print já foi enviado antes.",admin_outro_aparelho:"O admin está vinculado a outro aparelho.",membro_inativo:"Esse membro está inativo e não conta mais."};
-const rpc=(fn,b,pub)=>fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:H,body:JSON.stringify(pub?b:{p_code:b.p_admin||((!$("adm").hidden&&ac)||code),...b})}).then(r=>r.text().then(t=>{
-  if(!r.ok){const m=(t.match(/codigo_invalido|apelido_em_uso|fora_do_horario|sem_permissao|data_invalida|dados_invalidos|ja_aprovado|termos|choe_em_uso|choe_obrigatorio|print_repetido|admin_outro_aparelho|membro_inativo/)||[])[0];const e=new Error(ERR[m]||"Erro "+r.status);e.k=m;throw e}
-  return t?JSON.parse(t):null}));
-const h=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
-const screen=n=>["gate","terms","reg","pend","app","adm"].forEach(i=>$(i).hidden=i!==n);
-const say=t=>{const e=$("err");e.textContent="";if(t)e.appendChild(h("div",t,"msg"))};
-const fmt=n=>Number(n).toLocaleString("pt-BR");
-const xl=u=>String(u||"").trim().replace(/^@+/,"").replace(/[^A-Za-z0-9_]/g,"");
-const tab=n=>{["v1","v2","v3"].forEach((v,i)=>{$(v).hidden=i+1!==n;$("t"+(i+1)).className=i+1===n?"on":""});if(n===3)renderAll($("v3"),{p_id:me.id,p_token:me.token,p_admin:null})};
-$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);$("t3").onclick=()=>tab(3);
-const burst=el=>{if(reduce)return;const r=el.getBoundingClientRect(),e=["❤️","💗","💖","💜"];
-  for(let i=0;i<8;i++){const s=h("span",e[i%4],"hb");s.style.left=(r.left+r.width*(.15+.7*Math.random()))+"px";s.style.top=(r.top+r.height/2)+"px";
-  s.style.setProperty("--dx",(Math.random()*80-40)+"px");s.style.animationDelay=(i*70)+"ms";document.body.appendChild(s);setTimeout(()=>s.remove(),1700)}};
-const shrink=(f,max,q,sq)=>new Promise(res=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const c=document.createElement("canvas"),x=c.getContext("2d");
-  if(sq){c.width=c.height=max;const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,max,max)}
-  else{const k=Math.min(1,max/im.width);c.width=im.width*k;c.height=im.height*k;x.drawImage(im,0,0,c.width,c.height)}
-  URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.src=u});
-
-const CHEERS=["Primeiro dia de votação! Cada coração conta, e juntas a gente vai longe. 💜", "Sete vozes, um só ARMY. Hoje o nosso voto também é um abraço neles. 💜", "Pequenos gestos todos os dias viram uma montanha de corações. Obrigada por estar aqui!", "Se o dia estiver corrido, um minutinho já basta: faça o check-in e mande o seu apoio. 💜", "Quem vota todo dia mostra que o carinho é de verdade. Orgulho de vocês, ARMYs!", "Jin, RM, SUGA, j-hope, Jimin, V e Jungkook sabem que não estão sozinhos. Nem a gente. 💜", "Mais um dia, mais corações. A meta é do grupo inteiro, e você faz parte dela!", "Constância ganha de pressa. Vote todos os dias, sem falhar. 💜", "Vote com calma, deposite seus corações diários com amor!", "Ninguém precisa fazer tudo sozinha. Cada uma entrega o seu pedacinho e o ranking do grupo sobe.", "Borahae, ARMYs! Seguimos juntas. 💜", "O apoio de hoje é o sorriso de amanhã. Vamos que vamos!", "Lembrou do check-in? Ótimo. Esqueceu? Ainda dá tempo até 11h30!", "ARMY, love yourself: beba água, respire fundo e vote com satisfação. 💜", "Metade do caminho é feita de dias comuns, e você está fazendo todos eles direito.", "Cada check-in é uma prova de que a gente é um time de verdade.", "Se a sua meta parecer longe, lembre que ninguém chega lá num dia só. Um check-in de cada vez. 💜", "Hoje o ARMY não esquece de ninguém. Marque presença e convoque amigos!", "Obrigada por reservar um tempinho do seu dia para algo que importa pra tantas pessoas.", "Cuide de você primeiro. O voto vem fácil quando o coração está tranquilo. 💜", "O roxo está mais forte quando a gente vota junto. Vamos mostrar quanto!", "Quem já fez o check-in hoje merece um parabéns. Quem ainda não fez, espero que faça logo, com muito amor rs!", "A reta final se aproxima. Continue do seu jeito, no seu ritmo. 💜", "Cada coração depositado é uma mensagem: “estamos aqui por vocês”.", "Orgulho de como você mantém o comprometimento. Isso é amor de ARMY em ação!", "Falta pouco! Mais um pouquinho de paciência e a gente fecha esse ciclo de cabeça erguida. 💜", "Último fôlego: faça o check-in, envie o seu comprovante e comemore cada dia que conseguiu.", "Fim de ciclo, começo de saudade boa. Obrigada por cada voto, esquadrão. Borahae! 💜"],THANKS=["Check-in feito! Obrigada por votar hoje. Borahae! 💜", "Recebemos seu comprovante! O BTS agradece cada coração. 💜", "Mais um dia cumprido. Você é parte importante dessa meta! 💜", "Feito! Agora é só aguardar a aprovação. Bom dia pra você! 💜", "Obrigada por não deixar o BTS na mão. Contamos sempre com você!", "Comprovante enviado com sucesso. Orgulho de ser ARMY ao seu lado! 💜", "Presença confirmada! O roxo do esquadrão ficou mais forte hoje. 💜", "Valeu por mais um dia de dedicação. Vamos juntas até o fim! 💜", "Sua presença, faz diferença. Obrigada por contribuir mais um dia! 💜"];
-const fetchState=()=>rpc("get_state",{}).then(s=>{S=s;ls("gda_code",code);return s});
-function load(){
-  return fetchState().then(s=>{
-    if(!$("adm").hidden)return;
-    const mine=s.members.find(m=>me&&m.id===me.id);
-    if(!mine){me=null;code="";ls("gda_me",null);ls("gda_code",null);screen("gate");return}
-    if(!mine.accepted){showTerms("accept");return}
-    screen("app");say("");render(mine);
-    if(!timer)timer=setInterval(()=>{if(!document.hidden)load()},30000);
-  }).catch(e=>{
-    if(e.k==="codigo_invalido"){ls("gda_code",null);code="";if(me)return recover();screen("gate");$("gerr").textContent="Código incorreto.";return}
-    if($("app").hidden&&$("adm").hidden&&$("reg").hidden&&$("terms").hidden)screen("gate");say("Não foi possível carregar: "+e.message)});
-}
-async function showTerms(next){tnext=next;let t=S&&S.cfg?S.cfg.terms:"";if(next==="req"){try{t=await rpc("get_terms",{},true)}catch(e){}}$("tt").textContent=t||"";$("tc").checked=false;$("tok").disabled=true;screen("terms")}
-$("tc").onchange=()=>{$("tok").disabled=!$("tc").checked};
-$("tok").onclick=()=>{ls("gda_terms","1");if(tnext==="req")screen("reg");else rpc("accept_terms",{p_id:me.id,p_token:me.token}).then(load).catch(e=>say(e.message))};
-
-function render(mine){
-  $("t3").hidden=!mine.mod;$("mycode").textContent=code?"Seu código de acesso: "+code+" · guarde para entrar em outro aparelho":"";
-  const ch=$("ch");ch.textContent="";{const di=Math.max(0,Math.floor((Date.parse(S.kst)-Date.UTC(2026,11,8))/864e5));ch.appendChild(h("div","💜 "+CHEERS[di%CHEERS.length],"box"))}
-  const b=$("bn");b.textContent="";if(S.cfg.banner)b.appendChild(h("div",S.cfg.banner,"msg"));
-  $("st").className=(S.open||mine.today)?"ok":"bad";$("st").textContent=mine.today?"✅ Check-in de hoje confirmado":S.open?"✅ Check-in aberto até 11h30":"🔒 Check-in fechado (abre às 08h00)";
-  $("sk").textContent="O check-in é confirmado ao enviar o comprovante, das 08h00 às 11h30 (Brasília). Sua sequência: "+mine.streak+" dia(s).";
-  
-  const P={pending:"⏳ Print aguardando aprovação.",approved:"✅ Aprovado: ❤️ "+fmt(mine.todayHearts)+" hoje.",rejected:"❌ Print recusado. Envie outro."};
-  
-  $("ps").textContent=P[mine.proof]||"";$("hs").disabled=!S.open||mine.proof==="approved";
-  const miss=S.members.filter(m=>!m.today&&m.status!=="archived").sort((a,b)=>a.nick.localeCompare(b.nick,"pt-BR"));
-  $("nm").textContent="("+miss.length+")";const ml=$("miss");ml.textContent="";
-  miss.forEach(m=>ml.appendChild(h("div","• "+m.nick,"sub")));
-  if(!miss.length)ml.appendChild(h("div","Todo mundo fez check-in hoje. 💜","sub"));
-  const D0=Date.UTC(2026,11,8),wk=Math.floor((Date.parse(S.kst)-D0)/864e5/7);let tot=0,ws=0,td=0;
-  S.daily.forEach(x=>{const n=Number(x.h);tot+=n;if(Math.floor((Date.parse(x.d)-D0)/864e5/7)===wk)ws+=n;if(x.d===S.kst)td=n});
-  $("s1").textContent=fmt(td);$("s2").textContent=fmt(ws);$("s3").textContent=fmt(tot);
-  const rk=[...S.members].sort((a,b)=>(a.status==="archived")-(b.status==="archived")||b.hearts-a.hearts||b.checkins-a.checkins||a.nick.localeCompare(b.nick,"pt-BR")),r=$("rank");r.textContent="";
-  rk.forEach((m,i)=>{const bt=h("button",null,"row"),n=h("span",m.nick,"nm");
-    if(m.goal){const bar=h("div",null,"bar"),f=h("i");f.style.width=Math.min(100,m.hearts/m.goal*100)+"%";bar.appendChild(f);n.appendChild(bar)}
-    bt.append(h("span",i+1,"pos"),n,h("small","❤️ "+fmt(m.hearts)+(m.goal?" / "+fmt(m.goal):"")+" · "+m.checkins+" check-ins · "+m.streak+" seguidos"+(m.status==="archived"?" · inativo(a)":"")));
-    if(m.status==="archived")bt.style.opacity=".55";bt.onclick=()=>profile(m);r.appendChild(bt)});
-  if(!rk.length)r.textContent="Ninguém cadastrado ainda.";
-}
-function profile(m){
-  const pm=$("pm");pm.hidden=false;pm.textContent="";const bx=h("div","Carregando…","box");pm.appendChild(bx);pm.onclick=e=>{if(e.target===pm)pm.hidden=true};
-  rpc("get_profile",{p_id:m.id}).then(p=>{bx.textContent="";const im=h("img",null,"avatar");im.alt="";if(p.photo)im.src=p.photo;bx.appendChild(im);
-    const t=h("h2",p.nick);t.style.margin="0 0 8px";bx.appendChild(t);
-    const x=xl(p.x);if(x){const a=h("a","X: @"+x);a.href="https://x.com/"+x;a.target="_blank";a.rel="noopener";a.style.display="block";bx.appendChild(a)}
-    if(p.choe)bx.appendChild(h("div","Choeaedol: "+p.choe));
-    const s=h("div","❤️ "+fmt(m.hearts)+" · "+m.checkins+" check-ins · "+m.streak+" seguidos"+(p.goal?" · meta "+fmt(p.goal):""),"sub");s.style.marginTop="8px";bx.appendChild(s);
-    const c=h("button","Fechar");c.onclick=()=>pm.hidden=true;bx.appendChild(c)}).catch(e=>{bx.textContent="Erro: "+e.message})}
-
-function renderMod(box,au){
-  box.textContent="Carregando…";
-  rpc("pending_proofs",au).then(L=>{box.textContent="";
-    if(!L.length){box.appendChild(h("div","Nenhum print pendente. 💜","sub"));return}
-    L.forEach(p=>{const d=h("div",null,"box");d.appendChild(h("b",p.nick+" · ❤️ "+fmt(p.hearts)));d.appendChild(h("div","Choeaedol cadastrado: "+(p.choe||"-")+" · data KST: "+p.date.split("-").reverse().join("/")+" — confira no print: usuário, data e corações.","sub"));
-      const im=h("img");im.style.cssText="max-width:100%;display:block;margin:8px 0";im.alt="";
-      const v=h("button","Ver print"),ok=h("button","Aprovar","pri"),no=h("button","Recusar"),a=h("div",null,"acts");
-      v.onclick=()=>rpc("get_proof",{...au,p_proof:p.id}).then(s=>{im.src=s;v.remove()}).catch(e=>say(e.message));
-      const rv=y=>()=>rpc("review_proof",{...au,p_proof:p.id,p_ok:y}).then(()=>{renderMod(box,au);fetchState()}).catch(e=>say(e.message));
-      ok.onclick=rv(true);no.onclick=rv(false);a.append(v,ok,no);d.append(im,a);box.appendChild(d)})
-  }).catch(e=>{box.textContent="Erro: "+e.message})}
-
-
-$("hp").onchange=async e=>{proof="";const f=e.target.files[0];if(f)proof=await shrink(f,900,.6,false)};
-$("hs").onclick=()=>{const n=parseInt($("hv").value.replace(/\D/g,""),10);if(isNaN(n)||n<0){say("Digite o número de corações.");return}
-  if(!proof){say("Anexe o print do Choeaedol.");return}
-  rpc("submit_proof",{p_id:me.id,p_token:me.token,p_date:S.kst,p_hearts:n,p_image:proof}).then(()=>{burst($("hs"));proof="";$("hp").value="";return load().then(()=>say(THANKS[Math.floor(Math.random()*THANKS.length)]))}).catch(e=>say(e.message))};
-$("cp").onclick=()=>{
-  const l=S.members.filter(m=>!m.today&&m.status!=="archived").sort((a,b)=>a.nick.localeCompare(b.nick,"pt-BR")).map(m=>{const x=xl(m.x),c=String(m.choe||"").trim();return m.nick+(c?" | "+c:"")+(x?" - @"+x:"")});
-  const t=(S.cfg.copy_head||"")+"\nProcura-se:\n\n"+(l.length?l.join("\n"):"ninguém! ❤️💜")+"\n\n"+(S.cfg.copy_tags||"");
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$("cp").textContent="Copiado!";setTimeout(()=>$("cp").textContent="Copiar lista de faltantes",1500)},()=>say(t))};
-const enter=()=>{const v=$("code").value.trim().toUpperCase();if(!v)return;$("gerr").textContent="Verificando…";
-  rpc("claim",{p_code:v},true).then(r=>{me={id:r.id,token:r.token};ls("gda_me",JSON.stringify(me));if(r.status==="archived"){$("gerr").textContent="";pend();return}code=v;load()}).catch(e=>{$("gerr").textContent=e.k==="codigo_invalido"?"Código incorreto.":e.message})};
-$("gok").onclick=enter;$("code").onkeydown=e=>{if(e.key==="Enter")enter()};
-$("rp").onchange=async e=>{photo="";const f=e.target.files[0];if(f)photo=await shrink(f,128,.75,true)};
-$("rok").onclick=()=>{const n=$("rn").value.trim();if(n.length<2){$("rerr").textContent=ERR.dados_invalidos;return}
-  if(!$("rc").value.trim()){$("rerr").textContent=ERR.choe_obrigatorio;return}
-  const tk=crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();$("rok").disabled=true;
-  rpc("request_access",{p_nick:n,p_x:$("rx").value,p_choe:$("rc").value,p_photo:photo||null,p_token:tk,p_terms:true},true).then(id=>{
-    me={id,token:tk};ls("gda_me",JSON.stringify(me));$("rok").disabled=false;$("rerr").textContent="";pend()
-  }).catch(e=>{$("rok").disabled=false;$("rerr").textContent=e.message})};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&code&&!$("app").hidden)load()});
-
-const welcome=(n,c)=>String((S&&S.cfg&&S.cfg.welcome)||"").split("{apelido}").join(n).split("{codigo}").join(c).split("{link}").join(location.origin);
-const copyTxt=(t,btn)=>(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{if(btn){const o=btn.textContent;btn.textContent="Copiado!";setTimeout(()=>btn.textContent=o,1500)}},()=>alert(t));
-function recover(){rpc("my_status",{p_id:me.id,p_token:me.token},true).then(r=>{
-  if(r.status==="approved"&&r.code){code=r.code;ls("gda_code",code);load()}else if(r.status==="none"){me=null;ls("gda_me",null);screen("gate")}else pend()}).catch(()=>screen("gate"))}
-function pend(){screen("pend");rpc("my_status",{p_id:me.id,p_token:me.token},true).then(r=>{
-  if(r.status==="approved"&&r.code){code=r.code;ls("gda_code",code);load();return}
-  if(r.status==="none"){me=null;ls("gda_me",null);screen("gate");return}
-  rej=r.status==="rejected";$("ph").textContent=r.status==="archived"?"Conta suspensa ⛔":rej?"Pedido não aprovado":"Quase lá 💜";$("pchk").textContent=rej?"Fazer novo pedido":"Verificar agora";
-  $("pm2").textContent=r.status==="rejected"?"Seu pedido não foi aprovado. Fale com a organização.":r.status==="archived"?"Por falta de check-in em 2 dias consecutivos, sua participação está inativa. 😢 Sua contagem anterior ficou guardada. Fale com a organização para tentar voltar.":"Pedido enviado! Aguarde a aprovação. Esta tela confere sozinha."
-  clearTimeout(pt);if(r.status==="pending"||r.status==="archived")pt=setTimeout(()=>{if(!$("pend").hidden)pend()},20000)}).catch(()=>{$("pm2").textContent="Não foi possível verificar agora."})}
-$("gnew").onclick=()=>showTerms("req");$("pchk").onclick=()=>{if(rej){rej=false;me=null;ls("gda_me",null);$("pchk").textContent="Verificar agora";screen("gate")}else pend()};
-$("gal").onclick=e=>{e.preventDefault();screen("adm");if(ac)adminIn(ac)};
-function renderReq(box,au){
-  rpc("list_requests",au).then(L=>{box.textContent="";if(!L.length)return;box.appendChild(h("h2","Cadastros pendentes"));
-    L.forEach(p=>{const d=h("div",null,"box");if(p.photo){const im=h("img",null,"avatar");im.alt="";im.src=p.photo;d.appendChild(im)}
-      d.appendChild(h("b",p.nick));d.appendChild(h("div","X: "+(p.x||"-")+" · Choeaedol: "+(p.choe||"-"),"sub"));
-      const ok=h("button","Aprovar","pri"),no=h("button","Recusar"),a=h("div",null,"acts");
-      ok.onclick=()=>rpc("decide_request",{...au,p_member:p.id,p_ok:true}).then(c=>{d.textContent="";d.appendChild(h("b",p.nick+" aprovado(a) ✅"));
-        const t=h("textarea");t.value=welcome(p.nick,c);const cb=h("button","Copiar mensagem de boas-vindas","pri");cb.onclick=()=>copyTxt(t.value,cb);d.append(t,cb)}).catch(e=>alert(e.message));
-      no.onclick=()=>rpc("decide_request",{...au,p_member:p.id,p_ok:false}).then(()=>renderReq(box,au)).catch(e=>alert(e.message));
-      a.append(ok,no);d.appendChild(a);box.appendChild(d)})}).catch(e=>{box.textContent="Erro: "+e.message})}
-const renderAll=(box,au)=>{box.textContent="";const r=h("div"),p=h("div");box.append(r,p);renderReq(r,au);renderMod(p,au)};
-
-/* ===== ADMIN ===== */
-$("al").onclick=e=>{e.preventDefault();screen("adm");if(ac)adminIn(ac)};
-$("ab").onclick=()=>{$("adm").hidden=true;if(code)load();else if(me)pend();else screen("gate")};
-$("aok").onclick=()=>adminIn($("ac").value.trim());
-const fetchAll=()=>Promise.all([fetchState(),rpc("admin_codes",{p_admin:ac}).then(c=>{codes=c||{}})]);
-function adminIn(pw){if(!pw)return;ac=pw.indexOf("|")>-1?pw:pw+"|"+DEV;rpc("admin_check",{p_admin:ac}).then(fetchAll).then(()=>{ls("gda_admin",ac);$("alg").hidden=true;$("ap").hidden=false;buildAdmin()})
-  .catch(e=>{ac="";ls("gda_admin",null);$("alg").hidden=false;$("ap").hidden=true;$("aerr").textContent=e.message})}
-const adm=(p)=>rpc("admin_member",{p_admin:ac,...p}).then(fetchAll).then(buildAdmin).catch(e=>alert(e.message));
-function buildAdmin(){
-  const ap=$("ap");ap.textContent="";
-  {const A=S.members.filter(m=>m.status!=="archived"),R=S.members.filter(m=>m.status==="archived"),hb=R.reduce((t,m)=>t+Number(m.hearts),0);
-   const sb=h("div",null,"box stat");[[A.length,"ativos"],[R.length,"inativos"],[A.filter(m=>m.inactive).length,"⚠️ a arquivar"],[fmt(hb),"❤️ dos inativos"]].forEach(([n,l])=>{const d=h("div");d.append(h("b",n),h("span",l));sb.appendChild(d)});ap.appendChild(sb)}
-  ap.appendChild(h("h2","Moderação de prints"));const mb=h("div");ap.appendChild(mb);renderAll(mb,{p_id:null,p_token:null,p_admin:ac});
-  ap.appendChild(h("h2","Textos do site"));
-  [["banner","Aviso no topo (vazio = sem aviso)"],["terms","Termos e condições"],["copy_head","Faltantes: título do texto"],["copy_tags","Faltantes: hashtags"],["welcome","Boas-vindas: use {apelido} {codigo} {link}"]].forEach(([k,lb])=>{
     const bx=h("div",null,"box"),t=h("textarea");t.value=S.cfg[k]||"";if(k==="terms")t.style.minHeight="200px";
     const b=h("button","Salvar","pri");b.onclick=()=>rpc("admin_set",{p_admin:ac,p_key:k,p_value:t.value}).then(()=>{b.textContent="Salvo ✓";return fetchState()}).catch(e=>alert(e.message));
     bx.append(h("label",lb),t,b);ap.appendChild(bx)});

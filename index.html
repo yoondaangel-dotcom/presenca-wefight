@@ -165,7 +165,7 @@ function render(mine){
   const ch=$("ch");ch.textContent="";{const di=Math.max(0,Math.floor((Date.parse(S.today)-Date.UTC(2026,11,8))/864e5));ch.appendChild(h("div","💜 "+CHEERS[di%CHEERS.length],"box"))}
   const b=$("bn");b.textContent="";if(S.cfg.banner)b.appendChild(h("div",S.cfg.banner,"msg"));
   $("st").className=(S.open||mine.today)?"ok":"bad";$("st").textContent=mine.today?"✅ Check-in de hoje confirmado":S.open?"✅ Check-in aberto até 11h30":"🔒 Check-in fechado (abre às 08h00)";
-  $("sk").textContent="O check-in é confirmado ao enviar o comprovante, das 08h00 às 11h30 (Brasília). Seus dias: ✅ "+mine.checkins+" com check-in"+(Number(mine.missed)>0?" · ❌ "+mine.missed+" sem check-in":"")+".";
+  $("sk").textContent="O check-in é confirmado ao enviar o comprovante, das 08h00 às 11h30 (Brasília). Seus dias: "+[Number(mine.checkins)>0?"✅ "+mine.checkins+" com check-in":"",Number(mine.missed)>0?"❌ "+mine.missed+" sem check-in":""].filter(Boolean).join(" · ")+".";
   
   const P={pending:"⏳ Print aguardando aprovação.",approved:"✅ Aprovado: ❤️ "+fmt(mine.todayHearts)+" hoje.",rejected:"❌ Print recusado. Envie outro."};
   
@@ -201,8 +201,8 @@ function renderRank(){
     const base=RKV==="d3"&&m.goal?m.goal:mx,bar=h("div",null,"bar"),f=h("i");f.style.width=Math.min(100,val/base*100)+"%";bar.appendChild(f);n.appendChild(bar);
     const pend=m.today&&m.proof!=="approved"?1:0,sk=Math.max(0,Number(m.streak)-pend);
     let tx="❤️ "+fmt(val);if(RKV==="d3"&&m.goal)tx+=" / "+fmt(m.goal);
-    if(RKV==="d3"){tx+=" · "+ICO(m)+" "+Math.max(0,Number(m.checkins)-pend);if(Number(m.missed)>0)tx+=" · ❌ "+m.missed}
-    else if(RKV==="d2"){tx+=" · ✅ "+Math.max(0,wc(m)-pend);const wm=Number((weekOf(m.id)||{}).missed||0);if(wm>0)tx+=" · ❌ "+wm}
+    if(RKV==="d3"){{const c=Math.max(0,Number(m.checkins)-pend);if(c>0)tx+=" · "+ICO(m)+" "+c}if(Number(m.missed)>0)tx+=" · ❌ "+m.missed}
+    else if(RKV==="d2"){{const c=Math.max(0,wc(m)-pend);if(c>0)tx+=" · ✅ "+c}const wm=Number((weekOf(m.id)||{}).missed||0);if(wm>0)tx+=" · ❌ "+wm}
     if(m.status==="archived")tx+=" · inativo(a)";
     const md=["🥇","🥈","🥉"],pos=h("span",i<3&&val>0&&m.status!=="archived"?md[i]:i+1,"pos");if(i<3&&val>0&&m.status!=="archived")pos.style.fontSize="22px";
     bt.append(pos,n,h("small",tx));
@@ -215,7 +215,7 @@ function profile(m){
     const t=h("h2",p.nick);t.style.margin="0 0 8px";bx.appendChild(t);
     const x=xl(p.x);if(x){const a=h("a","X: @"+x);a.href="https://x.com/"+x;a.target="_blank";a.rel="noopener";a.style.display="block";bx.appendChild(a)}
     if(p.choe)bx.appendChild(h("div","Choeaedol: "+p.choe));
-    const wk=weekOf(m.id),s=h("div",(wk?"Semana: ❤️ "+fmt(wk.hearts)+" · ✅ "+wk.checkins+(Number(wk.missed)>0?" · ❌ "+wk.missed:"")+"\n":"")+"Total: ❤️ "+fmt(m.hearts)+" · "+ICO(m)+" "+m.checkins+(Number(m.missed)>0?" · ❌ "+m.missed:"")+(p.goal?" · meta "+fmt(p.goal):""),"sub");s.style.whiteSpace="pre-line";s.style.marginTop="8px";bx.appendChild(s);
+    const wk=weekOf(m.id),s=h("div",(wk?"Semana: ❤️ "+fmt(wk.hearts)+(Number(wk.checkins)>0?" · ✅ "+wk.checkins:"")+(Number(wk.missed)>0?" · ❌ "+wk.missed:"")+"\n":"")+"Total: ❤️ "+fmt(m.hearts)+(Number(m.checkins)>0?" · "+ICO(m)+" "+m.checkins:"")+(Number(m.missed)>0?" · ❌ "+m.missed:"")+(p.goal?" · meta "+fmt(p.goal):""),"sub");s.style.whiteSpace="pre-line";s.style.marginTop="8px";bx.appendChild(s);
     const c=h("button","Fechar");c.onclick=()=>pm.hidden=true;bx.appendChild(c)}).catch(e=>{bx.textContent="Erro: "+e.message})}
 
 function renderMod(box,au){
@@ -304,7 +304,7 @@ function buildAdmin(){
       for(const m of ina)await rpc("admin_member",{p_admin:ac,p_id:m.id,p_action:"archive",p_val:null});fetchAll().then(buildAdmin)};ap.appendChild(rb)}
   [...S.members].sort((a,b)=>a.nick.localeCompare(b.nick,"pt-BR")).forEach(m=>{
     const bx=h("div",null,"box");bx.appendChild(h("b",m.nick+(m.inactive?" ⚠️ 2 dias sem check-in":"")+(m.status==="archived"?" · 🗄️ inativo(a)":"")));
-    bx.appendChild(h("div",ICO(m)+" "+m.checkins+(Number(m.missed)>0?" · ❌ "+m.missed:"")+" · ❤️ "+fmt(m.hearts)+(m.goal?" · meta "+fmt(m.goal):"")+" · código "+(codes[m.id]||"-"),"sub"));
+    bx.appendChild(h("div",[Number(m.checkins)>0?ICO(m)+" "+m.checkins:"",Number(m.missed)>0?"❌ "+m.missed:""].filter(Boolean).join(" · ")+" · ❤️ "+fmt(m.hearts)+(m.goal?" · meta "+fmt(m.goal):"")+" · código "+(codes[m.id]||"-"),"sub"));
     const a=h("div",null,"acts"),mb2=h("button",m.mod?"Moderador ✓":"Tornar moderador"),gb2=h("button","Meta"),rm=h("button","Remover");
     mb2.onclick=()=>adm({p_id:m.id,p_action:"mod",p_val:String(!m.mod)});
     gb2.onclick=()=>{const v=prompt("Meta de corações de "+m.nick+" (vazio = sem meta):",m.goal||"");if(v!==null)adm({p_id:m.id,p_action:"goal",p_val:v.replace(/\D/g,"")})};

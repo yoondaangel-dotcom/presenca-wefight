@@ -88,7 +88,7 @@ a{color:var(--accent)}
   <section id="v1">
     <div id="bn"></div>
     <div class="box"><div id="st"></div><p class="sub" id="sk" style="margin:4px 0 12px"></p></div>
-    <div class="box"><label>Data do comprovante (KST, horário da Coreia)</label><input id="hd" type="date" readonly><div class="sub">Data de hoje no horário da Coreia (KST). O print precisa mostrar essa data.</div><label>Voted Hearts (número do comprovante)</label><input id="hv" type="text" inputmode="numeric" placeholder="ex.: 110">
+    <div class="box"><div class="sub">O print precisa mostrar o seu usuário, a data de hoje (KST) e os corações.</div><label>Voted Hearts (número do comprovante)</label><input id="hv" type="text" inputmode="numeric" placeholder="ex.: 110">
       <label>Print do Choeaedol</label><input id="hp" type="file" accept="image/*">
       <div class="sub" id="ps"></div><button class="pri" id="hs">Fazer check-in e enviar comprovante ❤️</button></div>
     <h2>Faltam fazer check-in <span id="nm"></span></h2><div id="miss"></div>
@@ -166,7 +166,7 @@ function render(mine){
   $("sk").textContent="O check-in é confirmado ao enviar o comprovante, das 08h00 às 11h30 (Brasília). Sua sequência: "+mine.streak+" dia(s).";
   
   const P={pending:"⏳ Print aguardando aprovação.",approved:"✅ Aprovado: ❤️ "+fmt(mine.todayHearts)+" hoje.",rejected:"❌ Print recusado. Envie outro."};
-  $("hd").value=S.kst;
+  
   $("ps").textContent=P[mine.proof]||"";$("hs").disabled=!S.open||mine.proof==="approved";
   const miss=S.members.filter(m=>!m.today&&m.status!=="archived").sort((a,b)=>a.nick.localeCompare(b.nick,"pt-BR"));
   $("nm").textContent="("+miss.length+")";const ml=$("miss");ml.textContent="";
@@ -207,7 +207,7 @@ function renderMod(box,au){
 $("hp").onchange=async e=>{proof="";const f=e.target.files[0];if(f)proof=await shrink(f,900,.6,false)};
 $("hs").onclick=()=>{const n=parseInt($("hv").value.replace(/\D/g,""),10);if(isNaN(n)||n<0){say("Digite o número de corações.");return}
   if(!proof){say("Anexe o print do Choeaedol.");return}
-  rpc("submit_proof",{p_id:me.id,p_token:me.token,p_date:$("hd").value||S.kst,p_hearts:n,p_image:proof}).then(()=>{burst($("hs"));proof="";$("hp").value="";return load()}).catch(e=>say(e.message))};
+  rpc("submit_proof",{p_id:me.id,p_token:me.token,p_date:S.kst,p_hearts:n,p_image:proof}).then(()=>{burst($("hs"));proof="";$("hp").value="";return load()}).catch(e=>say(e.message))};
 $("cp").onclick=()=>{
   const l=S.members.filter(m=>!m.today&&m.status!=="archived").sort((a,b)=>a.nick.localeCompare(b.nick,"pt-BR")).map(m=>{const x=xl(m.x),c=String(m.choe||"").trim();return m.nick+(c?" | "+c:"")+(x?" - @"+x:"")});
   const t=(S.cfg.copy_head||"")+"\nProcura-se:\n\n"+(l.length?l.join("\n"):"ninguém! ❤️💜")+"\n\n"+(S.cfg.copy_tags||"");

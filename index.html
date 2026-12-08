@@ -185,12 +185,12 @@ let WK=null;
 const fetchWeek=()=>{const w=curWeek();return rpc("period_report",{p_from:w.from,p_to:w.to}).then(r=>{WK={n:w.n,m:Object.fromEntries(r.members.map(x=>[x.id,x]))}}).catch(()=>{WK=null})};
 const weekOf=id=>{const w=curWeek();return WK&&WK.n===w.n?WK.m[id]||{hearts:0,checkins:0}:null};
 let RKV="d1";
-const RKT={d1:"Ranking de hoje. Zera à meia-noite (Brasília).",d2:"Ranking da semana. Zera a cada 7 dias.",d3:"Ranking total. Nunca zera."};
+const RKT={d1:"Ranking de hoje. Zera à meia-noite (Brasília).",d2:"Ranking da semana. Zera a cada 7 dias.",d3:"Aqui está o total da sua contribuição no período de votação."};
 ["d1","d2","d3"].forEach(k=>{const e=$(k);e.onclick=()=>{RKV=k;renderRank()};e.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();RKV=k;renderRank()}}});
 function renderRank(){
   const w=curWeek(),r=$("rank"),A=m=>m.status==="archived"?1:0,WKOK=weekOf("x")!==null,wh=m=>Number((weekOf(m.id)||{}).hearts||0),wc=m=>Number((weekOf(m.id)||{}).checkins||0);
   ["d1","d2","d3"].forEach(k=>$(k).className=k===RKV?"on":"");
-  let t=RKT[RKV];if(RKV==="d1")t="Ranking de hoje, "+br(S.today)+". Zera à meia-noite (Brasília).";if(RKV==="d2")t="Ranking da semana "+w.n+" ("+br(w.from)+" a "+br(w.to)+"). Zera a cada 7 dias.";$("rkh").textContent=t+" O total fica no perfil.";
+  let t=RKT[RKV];if(RKV==="d1")t="Ranking de hoje, "+br(S.today)+". Zera à meia-noite (Brasília).";if(RKV==="d2")t="Ranking da semana "+w.n+" ("+br(w.from)+" a "+br(w.to)+"). Zera a cada 7 dias.";$("rkh").textContent=t;
   r.textContent="";
   if(RKV==="d2"&&!WKOK){r.textContent="Indisponível no momento, aguarde a contagem da semana finalizar.";return}
   const v=m=>RKV==="d1"?Number(m.todayHearts):RKV==="d2"?wh(m):Number(m.hearts);
@@ -198,8 +198,11 @@ function renderRank(){
   const mx=Math.max(1,...rk.map(v));
   rk.forEach((m,i)=>{const bt=h("button",null,"row"),n=h("span",m.nick,"nm"),val=v(m);
     const base=RKV==="d3"&&m.goal?m.goal:mx,bar=h("div",null,"bar"),f=h("i");f.style.width=Math.min(100,val/base*100)+"%";bar.appendChild(f);n.appendChild(bar);
-    const sk=Math.max(0,Number(m.streak)-(m.today&&m.proof!=="approved"?1:0));
-    let tx="❤️ "+fmt(val);if(RKV==="d3"&&m.goal)tx+=" / "+fmt(m.goal);{const pend=m.today&&m.proof!=="approved"?1:0,ic=sk>7?"🔥":(sk===0&&Number(m.checkins)-pend>0)?"💔":"✅";tx+=" · "+ic+" "+sk}if(m.status==="archived")tx+=" · inativo(a)";
+    const pend=m.today&&m.proof!=="approved"?1:0,sk=Math.max(0,Number(m.streak)-pend),lost=sk===0&&Number(m.checkins)-pend>0;
+    let tx="❤️ "+fmt(val);if(RKV==="d3"&&m.goal)tx+=" / "+fmt(m.goal);
+    if(RKV==="d3")tx+=" · "+(sk>7?"🔥":lost?"💔":"✅")+" "+sk;
+    else if(RKV==="d2")tx+=" · "+(lost?"💔":"✅")+" "+Math.min(sk,Math.max(0,wc(m)-pend));
+    if(m.status==="archived")tx+=" · inativo(a)";
     const md=["🥇","🥈","🥉"],pos=h("span",i<3&&val>0&&m.status!=="archived"?md[i]:i+1,"pos");if(i<3&&val>0&&m.status!=="archived")pos.style.fontSize="22px";
     bt.append(pos,n,h("small",tx));
     if(m.status==="archived")bt.style.opacity=".55";bt.onclick=()=>profile(m);r.appendChild(bt)});

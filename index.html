@@ -140,7 +140,7 @@ const h=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textC
 const screen=n=>["gate","terms","reg","pend","app","adm"].forEach(i=>$(i).hidden=i!==n);
 const say=t=>{const e=$("err");e.textContent="";if(t)e.appendChild(h("div",t,"msg"))};
 const fmt=n=>Number(n).toLocaleString("pt-BR");
-const ICO=m=>{const pd=m.today&&m.proof!=="approved"?1:0,sk=Math.max(0,Number(m.streak)-pd),c=Math.max(0,Number(m.checkins)-pd);return c>=27&&Number(m.missed||0)===0&&sk>=27?"👑":sk>14?"🚀":sk>7?"🔥":"✅"};
+const ICO=m=>{const pd=m.today&&m.proof!=="approved"?1:0,sk=Math.max(0,Number(m.streak)-pd);return sk>21?"👑":sk>14?"🚀":sk>7?"🔥":"✅"};
 const xl=u=>String(u||"").trim().replace(/^@+/,"").replace(/[^A-Za-z0-9_]/g,"");
 const tab=n=>{["v1","v2","v3"].forEach((v,i)=>{$(v).hidden=i+1!==n;$("t"+(i+1)).className=i+1===n?"on":""});if(n===3)renderAll($("v3"),{p_id:me.id,p_token:me.token,p_admin:null})};
 $("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);$("t3").onclick=()=>tab(3);

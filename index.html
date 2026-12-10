@@ -223,7 +223,7 @@ function remind(mine){
   bx.children[2].style.whiteSpace="pre-line";if(back){const bd=bx.children[2];bd.textContent="";bd.style.whiteSpace="normal";
     const pg=(t,st)=>{const e=h("div",t);e.style.cssText="margin:0 0 14px;"+(st||"");return e};
     bd.append(pg("Que bom que você voltou, sentimos a sua falta! Os seus corações são importantes para a nossa contagem coletiva."),
-      pg("Lembrando: com 2 faltas consecutivas o perfil é removido por inatividade.","font-weight:700;color:#e11d48;background:#fff1f4;border-radius:10px;padding:10px 12px"),
+      pg("Lembrando: com 2 faltas consecutivas o perfil é removido por inatividade.","font-weight:700;color:var(--accent);background:rgba(225,29,72,.12);border-radius:10px;padding:10px 12px"),
       pg("Fique com a gente! 💗",S.open&&!mine.today?"":"margin-bottom:4px"));
     if(S.open&&!mine.today)bd.appendChild(pg("O check-in de hoje vai até as 18h00. Ainda dá tempo!","margin-bottom:4px"))}
   if(back&&!(S.open&&!mine.today)){later.textContent="Ok, entendido.";later.className="pri";bx.append(later);rm.appendChild(bx);rm.hidden=false;later.focus();return}bx.append(go,later);rm.appendChild(bx);rm.hidden=false;go.focus()}
@@ -233,11 +233,11 @@ function upd(mine){
   const rm=$("rm");if(!rm.hidden)return;if(ls("gda_upd_1210")){remind(mine);return}
   rm.textContent="";
   const bx=h("div",null,"box");bx.style.cssText="max-height:86vh;overflow-y:auto";bx.appendChild(h("div","✨","big2"));const ti=h("h2","Atualizações do site");ti.style.margin="0 0 10px";bx.appendChild(ti);
-  const row=(ic,t,b)=>{const r=h("div");r.style.cssText="display:flex;gap:10px;text-align:left;margin:0 0 12px;align-items:flex-start";const i=h("div",ic);i.style.cssText="font-size:22px;line-height:1.2";const d=h("div");d.style.cssText="font-size:14px;line-height:1.35;color:#5a3a46";const bb=h("b",t);bb.style.color="#2a1018";d.append(bb,document.createTextNode(" "+b));r.append(i,d);return r};
+  const row=(ic,t,b)=>{const r=h("div");r.style.cssText="display:flex;gap:10px;text-align:left;margin:0 0 12px;align-items:flex-start";const i=h("div",ic);i.style.cssText="font-size:22px;line-height:1.2";const d=h("div");d.style.cssText="font-size:14px;line-height:1.35;color:var(--mute)";const bb=h("b",t);bb.style.color="var(--ink)";d.append(bb,document.createTextNode(" "+b));r.append(i,d);return r};
   bx.append(row("⏰","Check-in até as 18h!","Envie o comprovante das 08h às 18h. O print deve ser do voto feito até as 11h30 (Brasília): votos depois disso contam para o dia seguinte e serão recusados."),
     row("🔄","Substituir print.","Depositou mais corações depois do check-in? Envie um novo print para ser validado."),
     row("🍅","Jogar tomate.","Botão no mural do dia, para quem faltou. Não queira estar lá!"));
-  const nt=h("div");nt.style.cssText="font-weight:700;color:#e11d48;background:#fff1f4;border-radius:10px;padding:10px 12px;margin:2px 0 14px;font-size:14px;line-height:1.35";
+  const nt=h("div");nt.style.cssText="font-weight:700;color:var(--accent);background:rgba(225,29,72,.12);border-radius:10px;padding:10px 12px;margin:2px 0 14px;font-size:14px;line-height:1.35";
   const a=h("div","Lembrete de presença: 2 faltas consecutivas deixam o perfil inativo.");a.style.marginBottom="10px";nt.append(a,h("div","Sem pressão, o site é só uma dinâmica entre a gente! 💗"));bx.appendChild(nt);
   const ok=h("button","Ok, arrasou!","pri");ok.style.width="100%";bx.appendChild(ok);
   const close=()=>{ls("gda_upd_1210","1");rm.hidden=true;remind(mine)};

@@ -99,7 +99,7 @@ a{color:var(--accent)}
     <div class="box"><div id="st"></div><p class="sub" id="sk" style="margin:4px 0 12px"></p></div>
     <div class="box"><div class="sub">O print precisa mostrar o seu usuário, a data de hoje (KST) e os corações, de votos feitos até as 11h30 (Brasília). Votos depois disso contam para o dia seguinte e serão recusados.</div><label>Voted Hearts (número do comprovante)</label><input id="hv" type="text" inputmode="numeric" placeholder="ex.: 110">
       <label>Print do Choeaedol</label><input id="hp" type="file" accept="image/*">
-      <div class="sub" id="ps"></div><button class="pri" id="hs">Fazer check-in e enviar comprovante ❤️</button></div>
+      <div class="sub" id="ps"></div><div id="herr"></div><button class="pri" id="hs">Fazer check-in e enviar comprovante ❤️</button></div>
     <h2 id="mh">Mural do dia 💔</h2><div id="miss" class="box"></div>
   </section>
   <section id="v2" hidden>
@@ -150,7 +150,7 @@ const burst=el=>{if(reduce)return;const r=el.getBoundingClientRect(),e=["❤️"
 const shrink=(f,max,q,sq)=>new Promise(res=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const c=document.createElement("canvas"),x=c.getContext("2d");
   if(sq){c.width=c.height=max;const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,max,max)}
   else{const k=Math.min(1,max/im.width);c.width=im.width*k;c.height=im.height*k;x.drawImage(im,0,0,c.width,c.height)}
-  URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.src=u});
+  URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u;setTimeout(()=>res(null),25000)});
 
 const CHEERS=["Primeiro dia de votação! Cada coração conta, e juntas a gente vai longe. 💜", "Sete vozes, um só ARMY. Hoje o nosso voto também é um abraço neles. 💜", "Pequenos gestos todos os dias viram uma montanha de corações. Obrigada por estar aqui!", "Se o dia estiver corrido, um minutinho já basta: faça o check-in e mande o seu apoio. 💜", "Quem vota todo dia mostra que o carinho é de verdade. Orgulho de vocês, ARMYs!", "Jin, RM, SUGA, j-hope, Jimin, V e Jungkook sabem que não estão sozinhos. Nem a gente. 💜", "Mais um dia, mais corações. A meta é do grupo inteiro, e você faz parte dela!", "Constância ganha de pressa. Vote todos os dias, sem falhar. 💜", "Vote com calma, deposite seus corações diários com amor!", "Ninguém precisa fazer tudo sozinha. Cada uma entrega o seu pedacinho e o ranking do grupo sobe.", "Borahae, ARMYs! Seguimos juntas. 💜", "O apoio de hoje é o sorriso de amanhã. Vamos que vamos!", "Lembrou do check-in? Ótimo. Esqueceu? Ainda dá tempo até 18h!", "ARMY, love yourself: beba água, respire fundo e vote com satisfação. 💜", "Metade do caminho é feita de dias comuns, e você está fazendo todos eles direito.", "Cada check-in é uma prova de que a gente é um time de verdade.", "Se a sua meta parecer longe, lembre que ninguém chega lá num dia só. Um check-in de cada vez. 💜", "Hoje o ARMY não esquece de ninguém. Marque presença e convoque amigos!", "Obrigada por reservar um tempinho do seu dia para algo que importa pra tantas pessoas.", "Cuide de você primeiro. O voto vem fácil quando o coração está tranquilo. 💜", "O roxo está mais forte quando a gente vota junto. Vamos mostrar quanto!", "Quem já fez o check-in hoje merece um parabéns. Quem ainda não fez, espero que faça logo, com muito amor rs!", "A reta final se aproxima. Continue do seu jeito, no seu ritmo. 💜", "Cada coração depositado é uma mensagem: “estamos aqui por vocês”.", "Orgulho de como você mantém o comprometimento. Isso é amor de ARMY em ação!", "Falta pouco! Mais um pouquinho de paciência e a gente fecha esse ciclo de cabeça erguida. 💜", "Último fôlego: faça o check-in, envie o seu comprovante e comemore cada dia que conseguiu.", "Fim de ciclo, começo de saudade boa. Obrigada por cada voto, esquadrão. Borahae! 💜"],THANKS=["Check-in feito! Obrigada por votar hoje. Borahae! 💜", "Recebemos seu comprovante! O BTS agradece cada coração. 💜", "Mais um dia cumprido. Você é parte importante dessa meta! 💜", "Feito! Agora é só aguardar a aprovação. Bom dia pra você! 💜", "Obrigada por não deixar o BTS na mão. Contamos sempre com você!", "Comprovante enviado com sucesso. Orgulho de ser ARMY ao seu lado! 💜", "Presença confirmada! O roxo do esquadrão ficou mais forte hoje. 💜", "Valeu por mais um dia de dedicação. Vamos juntas até o fim! 💜", "Sua presença, faz diferença. Obrigada por contribuir mais um dia! 💜"];
 const fetchState=()=>rpc("get_state",{}).then(s=>{S=s;ls("gda_code",code);return s});
@@ -338,10 +338,25 @@ function renderMod(box,au){
   }).catch(e=>{box.textContent="Erro: "+e.message})}
 
 
-$("hp").onchange=async e=>{proof="";const f=e.target.files[0];if(f)proof=await shrink(f,900,.6,false)};
-$("hs").onclick=()=>{const n=parseInt($("hv").value.replace(/\D/g,""),10);if(isNaN(n)||n<0){say("Digite o número de corações.");return}
-  if(!proof){say("Anexe o print do Choeaedol.");return}
-  rpc("submit_proof",{p_id:me.id,p_token:me.token,p_date:S.today,p_hearts:n,p_image:proof}).then(()=>{burst($("hs"));proof="";$("hp").value="";return load().then(()=>say(THANKS[Math.floor(Math.random()*THANKS.length)]))}).catch(e=>say(e.message))};
+let procP=null;
+const hsay=(t,ok)=>{const e=$("herr");e.textContent="";if(!t)return;const d=h("div",t,"msg");if(ok)d.style.borderColor="var(--ok)";e.appendChild(d);if(!ok)try{e.scrollIntoView({block:"center",behavior:"smooth"})}catch(x){}};
+const badImg="Não consegui ler essa imagem. Envie um print de tela (JPG ou PNG) em vez da foto.";
+$("hp").onchange=e=>{proof="";hsay("");const f=e.target.files[0];if(!f){procP=null;return}
+  hsay("Preparando a imagem…",true);
+  procP=shrink(f,900,.6,false).then(d=>{proof=d||"";if(d)hsay("Imagem pronta ✅",true);else{hsay(badImg);$("hp").value=""}}).catch(()=>{proof="";hsay(badImg);$("hp").value=""})};
+$("hs").onclick=async()=>{const b=$("hs");if(b.disabled)return;hsay("");
+  if(procP)await procP.catch(()=>{});
+  const n=parseInt($("hv").value.replace(/\D/g,""),10);
+  if(isNaN(n)||n<0){hsay("Digite o número de corações.");$("hv").focus();return}
+  if(!proof){hsay("Anexe o print do Choeaedol.");return}
+  const lab=b.textContent;b.disabled=true;b.textContent="Enviando… aguarde ⏳";let ok=false;
+  try{
+    const st=await rpc("get_state",{});
+    if(!st.open){hsay("O check-in está fechado agora. Ele vale das 08h às 18h (Brasília).");return}
+    await rpc("submit_proof",{p_id:me.id,p_token:me.token,p_date:st.today,p_hearts:n,p_image:proof});
+    ok=true;burst(b);proof="";procP=null;$("hp").value="";await load();hsay(THANKS[Math.floor(Math.random()*THANKS.length)],true)
+  }catch(e){hsay(e instanceof TypeError||/fetch|network|load failed/i.test(e.message)?"Sem conexão. Verifique a internet e tente de novo.":e.message)}
+  finally{if(!ok){b.disabled=false;b.textContent=lab}}};
 const enter=()=>{const v=$("code").value.trim().toUpperCase();if(!v)return;$("gerr").textContent="Verificando…";
   rpc("claim",{p_code:v},true).then(r=>{me={id:r.id,token:r.token};ls("gda_me",JSON.stringify(me));if(r.status==="archived"){$("gerr").textContent="";pend();return}code=v;load()}).catch(e=>{$("gerr").textContent=e.k==="codigo_invalido"?"Código incorreto.":e.message})};
 $("gok").onclick=enter;$("code").onkeydown=e=>{if(e.key==="Enter")enter()};

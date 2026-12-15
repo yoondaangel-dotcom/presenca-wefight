@@ -296,7 +296,7 @@ function renderRank(){
   r.textContent="";
   if(RKV==="d2"&&!WKOK){r.textContent="Indisponível no momento, aguarde a contagem da semana finalizar.";return}
   const v=m=>RKV==="d1"?Number(m.todayHearts):RKV==="d2"?wh(m):Number(m.hearts);
-  const rk=[...S.members].sort((a,b)=>A(a)-A(b)||v(b)-v(a)||(RKV==="d2"?wc(b)-wc(a):0)||b.hearts-a.hearts||a.nick.localeCompare(b.nick,"pt-BR"));
+  const rk=S.members.filter(m=>m.status!=="archived").sort((a,b)=>A(a)-A(b)||v(b)-v(a)||(RKV==="d2"?wc(b)-wc(a):0)||b.hearts-a.hearts||a.nick.localeCompare(b.nick,"pt-BR"));
   const mx=Math.max(1,...rk.map(v));
   rk.forEach((m,i)=>{const bt=h("button",null,"row"),n=h("span",m.nick,"nm"),val=v(m);
     const base=mx,bar=h("div",null,"bar"),f=h("i");f.style.width=Math.min(100,val/base*100)+"%";bar.appendChild(f);n.appendChild(bar);
